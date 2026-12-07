@@ -1,0 +1,3 @@
+{"event":"prompt_injection_skipped","runId":"ses_dae10afd7ffemDJg1eiMbR2Lpy","agentRole":"critic_oversight","agentId":"critic_oversight","rejectionReason":"disabled","metadata":{"reason":"disabled"},"timestamp":"2026-12-07T19:16:08.142Z"}
+{"event":"prompt_injection_skipped","runId":"ses_dae10afd7ffemDJg1eiMbR2Lpy","agentRole":"critic_oversight","agentId":"critic_oversight","rejectionReason":"disabled","metadata":{"reason":"disabled"},"timestamp":"2026-12-07T19:16:09.959Z"}
+{"event":"prompt_injection_skipped","runId":"ses_dae10afd7ffemDJg1eiMbR2Lpy","agentRole":"critic_oversight","agentId":"critic_oversight","rejectionReason":"disabled","metadata":{"reason":"disabled"},"timestamp":"2026-12-07T19:16:13.581Z"}

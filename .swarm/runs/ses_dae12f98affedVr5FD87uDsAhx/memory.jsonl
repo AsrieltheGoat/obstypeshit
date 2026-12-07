@@ -1,0 +1,4 @@
+{"event":"prompt_injection_skipped","runId":"ses_dae12f98affedVr5FD87uDsAhx","agentRole":"critic_oversight","agentId":"critic_oversight","rejectionReason":"disabled","metadata":{"reason":"disabled"},"timestamp":"2026-12-07T19:13:38.272Z"}
+{"event":"prompt_injection_skipped","runId":"ses_dae12f98affedVr5FD87uDsAhx","agentRole":"critic_oversight","agentId":"critic_oversight","rejectionReason":"disabled","metadata":{"reason":"disabled"},"timestamp":"2026-12-07T19:13:45.915Z"}
+{"event":"prompt_injection_skipped","runId":"ses_dae12f98affedVr5FD87uDsAhx","agentRole":"critic_oversight","agentId":"critic_oversight","rejectionReason":"disabled","metadata":{"reason":"disabled"},"timestamp":"2026-12-07T19:13:54.557Z"}
+{"event":"prompt_injection_skipped","runId":"ses_dae12f98affedVr5FD87uDsAhx","agentRole":"critic_oversight","agentId":"critic_oversight","rejectionReason":"disabled","metadata":{"reason":"disabled"},"timestamp":"2026-12-07T19:13:59.944Z"}

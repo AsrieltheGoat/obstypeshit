@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TOTAL SCORE — Live Match Panel</title>
+  <link rel="stylesheet" href="/styles/match.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="match-stage">
+    <div class="top-wrap">
+      <div class="total-plaque">
+        <h1>TOTAL SCORE</h1>
+      </div>
+      <div id="roundSubpill" class="round-subpill">QF 1 · LIVE MATCH</div>
+      <div class="ornament-rule"></div>
+    </div>
+
+    <section class="arena">
+      <div class="side-col side-left">
+        <div class="team-banner">
+          <h2 id="teamAName" class="team-heading">Team 1</h2>
+          <div id="teamASub" class="team-sub">Team 1 — TBD</div>
+        </div>
+        <div id="songsA" class="song-list"></div>
+      </div>
+
+      <div class="center-divider"></div>
+
+      <div class="side-col side-right">
+        <div class="team-banner">
+          <h2 id="teamBName" class="team-heading">Team 2</h2>
+          <div id="teamBSub" class="team-sub">Team 2 — TBD</div>
+        </div>
+        <div id="songsB" class="song-list"></div>
+      </div>
+    </section>
+
+    <section class="bottom-wrap">
+      <div id="totalBoxA" class="total-box">—</div>
+      <div id="compareOp" class="compare-op">VS</div>
+      <div id="totalBoxB" class="total-box">—</div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/match.js"></script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+:root {
+  --maimai-purple: #8749c8;
+  --maimai-purple-dark: #49257b;
+  --maimai-purple-bright: #a855f7;
+  --maimai-green: #3aa356;
+  --maimai-green-dark: #166534;
+  --maimai-green-bright: #4ade80;
+  --maimai-pink: #e845f0;
+  --maimai-pink-bright: #f0abfc;
+  --maimai-gold: #facc15;
+  --maimai-gold-bright: #fde047;
+  --maimai-amber: #f59e0b;
+  --maimai-amber-bright: #fbbf24;
+  --maimai-bg-1: #0b1116;
+  --maimai-bg-2: #111b24;
+  --maimai-card-bg: #161f29;
+  --maimai-card-bg-2: #1c2734;
+  --maimai-border: rgba(255, 255, 255, 0.14);
+  --text: #f8fafc;
+  --text-muted: #9fb2c7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Open Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text);
+  background: 
+    radial-gradient(ellipse at 15% 10%, rgba(135, 73, 200, 0.22), transparent 50%),
+    radial-gradient(ellipse at 85% 90%, rgba(58, 163, 86, 0.18), transparent 50%),
+    linear-gradient(155deg, var(--maimai-bg-1), var(--maimai-bg-2));
+}
+
+body.transparent {
+  background: transparent !important;
+}
+
+.match-stage {
+  width: 100vw;
+  height: 100vh;
+  padding: clamp(18px, 2.8vh, 34px) clamp(24px, 4vw, 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Top Plaque - maimai themed */
+.top-wrap {
+  width: 100%;
+  max-width: 1480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.total-plaque {
+  position: relative;
+  background: rgba(16, 24, 32, 0.92);
+  border: 3px solid var(--maimai-purple-bright);
+  padding: 8px 40px;
+  border-radius: 10px;
+  box-shadow: 
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(135, 73, 200, 0.3);
+}
+
+.total-plaque::before,
+.total-plaque::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 5px solid var(--maimai-purple-bright);
+}
+
+.total-plaque::before {
+  top: -7px;
+  left: -7px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.total-plaque::after {
+  bottom: -7px;
+  right: -7px;
+  border-left: 0;
+  border-top: 0;
+}
+
+.total-plaque h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.8vw, 44px);
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: var(--maimai-purple-bright);
+  text-transform: uppercase;
+  padding-left: 0.24em;
+  text-shadow: 0 0 16px rgba(135, 73, 200, 0.6);
+}
+
+.round-subpill {
+  background: rgba(16, 24, 32, 0.88);
+  color: var(--maimai-green-bright);
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: clamp(11px, 0.95vw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid rgba(58, 163, 86, 0.4);
+  box-shadow: 0 0 12px rgba(58, 163, 86, 0.2);
+}
+
+.ornament-rule {
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--maimai-purple) 15%, var(--maimai-purple) 85%, transparent);
+}
+
+/* Split Arena */
+.arena {
+  position: relative;
+  width: 100%;
+  max-width: 1480px;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 6px 1fr;
+  gap: 0 clamp(14px, 2vw, 30px);
+  padding: 10px 0 14px;
+}
+
+.center-divider {
+  width: 4px;
+  justify-self: center;
+  background: linear-gradient(180deg, var(--maimai-purple), var(--maimai-purple-bright), var(--maimai-purple));
+  border-radius: 99px;
+  box-shadow: 0 0 10px rgba(135, 73, 200, 0.5);
+}
+
+.side-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.team-banner {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+
+.side-left .team-banner {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.side-right .team-banner {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.team-heading {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 42px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 2px 10px rgba(135, 73, 200, 0.75);
+}
+
+.side-left .team-heading {
+  color: var(--maimai-pink-bright);
+}
+
+.side-right .team-heading {
+  color: var(--maimai-green-bright);
+}
+
+.team-sub {
+  margin-top: 2px;
+  font-size: clamp(12px, 1vw, 15px);
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(16, 24, 32, 0.8);
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Song Rows */
+.song-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: clamp(10px, 1.5vh, 18px);
+}
+
+.song-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.side-right .song-row {
+  flex-direction: row-reverse;
+}
+
+.jacket-box {
+  width: clamp(66px, 6.2vw, 96px);
+  height: clamp(66px, 6.2vw, 96px);
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 3px solid var(--maimai-purple);
+  background: var(--maimai-card-bg);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: 
+    0 8px 18px rgba(0, 0, 0, 0.25),
+    0 0 16px rgba(135, 73, 200, 0.2);
+}
+
+.side-right .jacket-box {
+  border-color: var(--maimai-green);
+}
+
+.jacket-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.jacket-placeholder {
+  font-weight: 800;
+  font-size: clamp(16px, 1.4vw, 22px);
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+.score-bar {
+  flex: 1;
+  min-width: 0;
+  background: rgba(8, 13, 18, 0.9);
+  border: 2px solid rgba(135, 73, 200, 0.6);
+  border-radius: 14px;
+  padding: clamp(8px, 1.1vh, 14px) 18px;
+  color: #ffffff;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
+}
+
+.side-right .score-bar {
+  border-color: rgba(58, 163, 86, 0.6);
+}
+
+.song-name {
+  font-size: clamp(13px, 1.25vw, 19px);
+  font-weight: 700;
+  color: var(--maimai-pink-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-value {
+  margin-top: 2px;
+  font-size: clamp(22px, 2.3vw, 36px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.song-value.is-empty {
+  color: #64748b;
+  font-size: clamp(16px, 1.5vw, 22px);
+}
+
+.rank-diamond {
+  width: clamp(46px, 4.2vw, 64px);
+  height: clamp(46px, 4.2vw, 64px);
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(135, 73, 200, 0.3), rgba(135, 73, 200, 0.1));
+  border: 2px solid var(--maimai-purple);
+  display: grid;
+  place-items: center;
+  font-size: clamp(16px, 1.5vw, 24px);
+  font-weight: 800;
+  color: var(--maimai-purple-bright);
+  box-shadow: 
+    0 6px 14px rgba(0, 0, 0, 0.2),
+    0 0 12px rgba(135, 73, 200, 0.3);
+}
+
+/* Bottom Total Bar */
+.bottom-wrap {
+  width: 100%;
+  max-width: 1480px;
+  border-top: 3px solid var(--maimai-purple);
+  padding-top: clamp(10px, 1.5vh, 16px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+}
+
+.total-box {
+  background: linear-gradient(180deg, var(--maimai-purple), var(--maimai-purple-dark));
+  border: 3px solid rgba(135, 73, 200, 0.6);
+  border-radius: 14px;
+  padding: clamp(10px, 1.4vh, 16px) 22px;
+  text-align: center;
+  color: #ffffff;
+  font-size: clamp(28px, 3vw, 48px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  box-shadow: 
+    0 10px 24px rgba(0, 0, 0, 0.28),
+    0 0 20px rgba(135, 73, 200, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.total-box.is-leading {
+  border-color: var(--maimai-gold);
+  box-shadow: 
+    0 0 0 3px rgba(250, 204, 21, 0.4), 
+    0 12px 28px rgba(0, 0, 0, 0.34),
+    0 0 30px rgba(250, 204, 21, 0.2);
+}
+
+.total-box.is-tie {
+  background: linear-gradient(180deg, var(--maimai-amber), #92400e);
+  border-color: var(--maimai-amber);
+}
+
+.compare-op {
+  font-size: clamp(36px, 4.2vw, 66px);
+  font-weight: 900;
+  color: var(--maimai-purple-bright);
+  min-width: 64px;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(135, 73, 200, 0.8);
+}
+
+.compare-op.is-tie {
+  color: var(--maimai-amber);
+}
+
+/* Responsive */
+@media (max-width: 1000px) {
+  .arena {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 20px;
+  }
+  
+  .center-divider {
+    width: 100%;
+    height: 4px;
+    justify-self: center;
+    background: linear-gradient(90deg, var(--maimai-purple), var(--maimai-purple-bright), var(--maimai-purple));
+  }
+  
+  .side-left .team-banner,
+  .side-right .team-banner {
+    align-items: center;
+    text-align: center;
+  }
+  
+  .side-right .song-row {
+    flex-direction: row;
+  }
+}

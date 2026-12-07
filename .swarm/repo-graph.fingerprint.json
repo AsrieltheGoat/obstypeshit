@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "extractorStamp": "64c77197668fc1e3cdc5839ab9d1633b6d0b7f335e1a093e242e9f2d7de84fcc",
+  "exclusionStamp": "cceddb84f07166eb48fa3314cdb4ef68e65c367692eed22b40d7163525bc2198",
+  "files": {
+    "app.py": {
+      "size": 59226,
+      "mtimeMs": 1796668034168.6797
+    },
+    "lib/engine.py": {
+      "size": 27200,
+      "mtimeMs": 1796582653667.2168
+    },
+    "public/js/common.js": {
+      "size": 2826,
+      "mtimeMs": 1796579200821.4783
+    },
+    "public/js/match.js": {
+      "size": 4283,
+      "mtimeMs": 1796582730676.6406
+    },
+    "public/js/obs.js": {
+      "size": 8880,
+      "mtimeMs": 1796579162951.1758
+    },
+    "public/js/organizer.js": {
+      "size": 36549,
+      "mtimeMs": 1796666682970.0752
+    },
+    "test_endpoints.py": {
+      "size": 3596,
+      "mtimeMs": 1796583619672.359
+    },
+    "test_routes.py": {
+      "size": 2134,
+      "mtimeMs": 1796583374689.2327
+    }
+  }
+}

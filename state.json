@@ -1,0 +1,367 @@
+{
+  "a": "lrcq1",
+  "b": "lrcq1",
+  "song": "フォニイ - Artist Name - STD - 13 - 8",
+  "tournament_type": "Vòng tứ kết",
+  "tournament": {
+    "id": "tourney_1",
+    "name": "SCORE BOARD",
+    "subtitle": "16-Player 2v2 Single-Elimination Tournament",
+    "status": "in_progress",
+    "champion_team_id": null,
+    "spotlight_match_id": "qf_1",
+    "created_at": "2026-12-06T19:32:06.060211Z",
+    "updated_at": "2026-12-06T19:32:07.722549Z"
+  },
+  "score_a": "100.00",
+  "score_b": "100.59",
+  "version": 87,
+  "sync": {
+    "mode": "sheet",
+    "sheet_url": "https://docs.google.com/spreadsheets/d/17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8/edit?gid=0#gid=0",
+    "spreadsheet_id": "17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8",
+    "gid": "0",
+    "poll_interval_ms": 1500
+  },
+  "teams": [
+    {
+      "id": "team_1",
+      "seed": 1,
+      "player_1_name": "lrcq1",
+      "player_2_name": "Viω-~",
+      "display_name": "lrcq1 & Viω-~",
+      "short_name": "Team 1"
+    },
+    {
+      "id": "team_2",
+      "seed": 2,
+      "player_1_name": "ILLYA",
+      "player_2_name": "Solarkα",
+      "display_name": "ILLYA & Solarkα",
+      "short_name": "Team 2"
+    },
+    {
+      "id": "team_3",
+      "seed": 3,
+      "player_1_name": "SandWolf",
+      "player_2_name": "Kazusα☆",
+      "display_name": "SandWolf & Kazusα☆",
+      "short_name": "Team 3"
+    },
+    {
+      "id": "team_4",
+      "seed": 4,
+      "player_1_name": "BentoNi",
+      "player_2_name": "IωAeliβe",
+      "display_name": "BentoNi & IωAeliβe",
+      "short_name": "Team 4"
+    },
+    {
+      "id": "team_5",
+      "seed": 5,
+      "player_1_name": "Rem",
+      "player_2_name": "Miku",
+      "display_name": "Rem & Miku",
+      "short_name": "Team 5"
+    },
+    {
+      "id": "team_6",
+      "seed": 6,
+      "player_1_name": "Len",
+      "player_2_name": "Rin",
+      "display_name": "Len & Rin",
+      "short_name": "Team 6"
+    },
+    {
+      "id": "team_7",
+      "seed": 7,
+      "player_1_name": "Megu",
+      "player_2_name": "Hatsune",
+      "display_name": "Megu & Hatsune",
+      "short_name": "Team 7"
+    },
+    {
+      "id": "team_8",
+      "seed": 8,
+      "player_1_name": "Kagamine",
+      "player_2_name": "Ivano",
+      "display_name": "Kagamine & Ivano",
+      "short_name": "Team 8"
+    }
+  ],
+  "matches": [
+    {
+      "id": "qf_1",
+      "round": "quarterfinal",
+      "order": 1,
+      "label": "QF 1",
+      "participant_a_id": "team_1",
+      "participant_b_id": "team_2",
+      "score_a": 69,
+      "score_b": 67,
+      "owner_a_team_id": "team_1",
+      "owner_b_team_id": "team_2",
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "complete",
+      "winner_team_id": "team_1",
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-06T19:32:06.060253Z"
+    },
+    {
+      "id": "qf_2",
+      "round": "quarterfinal",
+      "order": 2,
+      "label": "QF 2",
+      "participant_a_id": "team_3",
+      "participant_b_id": "team_4",
+      "score_a": 1,
+      "score_b": 2,
+      "owner_a_team_id": "team_3",
+      "owner_b_team_id": "team_4",
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "complete",
+      "winner_team_id": "team_4",
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-06T19:32:06.060253Z"
+    },
+    {
+      "id": "qf_3",
+      "round": "quarterfinal",
+      "order": 3,
+      "label": "QF 3",
+      "participant_a_id": "team_5",
+      "participant_b_id": "team_6",
+      "score_a": null,
+      "score_b": null,
+      "owner_a_team_id": "team_5",
+      "owner_b_team_id": "team_6",
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "pending",
+      "winner_team_id": null,
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-06T19:32:06.060253Z"
+    },
+    {
+      "id": "qf_4",
+      "round": "quarterfinal",
+      "order": 4,
+      "label": "QF 4",
+      "participant_a_id": "team_7",
+      "participant_b_id": "team_8",
+      "score_a": null,
+      "score_b": null,
+      "owner_a_team_id": "team_7",
+      "owner_b_team_id": "team_8",
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "pending",
+      "winner_team_id": null,
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-06T19:32:06.060253Z"
+    },
+    {
+      "id": "sf_1",
+      "round": "semifinal",
+      "order": 1,
+      "label": "SF 1",
+      "participant_a_id": "team_1",
+      "participant_b_id": "team_4",
+      "score_a": 9,
+      "score_b": 2,
+      "owner_a_team_id": "team_1",
+      "owner_b_team_id": "team_4",
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "complete",
+      "winner_team_id": "team_1",
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-06T19:32:06.060253Z"
+    },
+    {
+      "id": "sf_2",
+      "round": "semifinal",
+      "order": 2,
+      "label": "SF 2",
+      "participant_a_id": null,
+      "participant_b_id": null,
+      "score_a": null,
+      "score_b": null,
+      "owner_a_team_id": null,
+      "owner_b_team_id": null,
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "pending",
+      "winner_team_id": null,
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-06T19:32:06.060253Z"
+    },
+    {
+      "id": "final",
+      "round": "final",
+      "order": 1,
+      "label": "FINAL",
+      "participant_a_id": "team_1",
+      "participant_b_id": null,
+      "score_a": null,
+      "score_b": null,
+      "owner_a_team_id": "team_1",
+      "owner_b_team_id": null,
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "pending",
+      "winner_team_id": null,
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-06T19:32:06.060253Z"
+    }
+  ]
+}

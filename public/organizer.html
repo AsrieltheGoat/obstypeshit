@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Unified Organizer Console — maimai DX Tournament</title>
+  <link rel="stylesheet" href="/styles/organizer.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">2v2</div>
+        <div>
+          <h1 class="brand-title">maimai DX Tournament Scoreboard &amp; OBS Control</h1>
+          <p class="brand-sub">16 Players · 8 Teams · Single Elimination + Song Overlay Controls</p>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <span id="ssePill" class="pill">
+          <span class="dot"></span>
+          <span id="ssePillText">Connecting...</span>
+        </span>
+        <span id="syncPill" class="pill">
+          <span class="dot"></span>
+          <span id="syncPillText">Initializing</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs" role="tablist" aria-label="Main sections">
+      <button id="tabBracket" class="tab-btn active" role="tab" aria-selected="true" data-tab="bracket">Tournament Bracket</button>
+      <button id="tabSongControls" class="tab-btn" role="tab" aria-selected="false" data-tab="song-controls">Song Overlay Controls</button>
+      <button id="tabSettings" class="tab-btn" role="tab" aria-selected="false" data-tab="settings">Settings</button>
+    </nav>
+
+    <div id="alertStack" class="alert-stack"></div>
+
+    <!-- TAB 1: Tournament Bracket (from leaderboard) -->
+    <section id="tabpanel-bracket" class="tab-panel active" role="tabpanel" aria-labelledby="tabBracket">
+      <div class="control-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Data Source &amp; Google Sheets Real-Time Sync</h2>
+            <div class="mode-switch" role="group" aria-label="Scoreboard data source mode">
+              <button id="modeSheetBtn" type="button" class="mode-btn">Google Sheet Live Sync</button>
+              <button id="modeManualBtn" type="button" class="mode-btn">Local Organizer Edit</button>
+            </div>
+          </div>
+
+          <form id="sheetConfigForm" class="form-row">
+            <input
+              id="sheetUrlInput"
+              type="url"
+              class="input-dark input-grow"
+              placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=0"
+              aria-label="Google Sheets URL"
+              required
+            />
+            <select id="pollIntervalSelect" class="input-dark" aria-label="Sync interval">
+              <option value="1000">Poll: 1.0s</option>
+              <option value="1500">Poll: 1.5s</option>
+              <option value="2000">Poll: 2.0s</option>
+              <option value="5000">Poll: 5.0s</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Save &amp; Sync</button>
+            <button id="syncNowBtn" type="button" class="btn">Sync Now</button>
+            <a id="openSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="btn">Open Sheet ↗</a>
+          </form>
+
+          <div class="meta-line">
+            <span>Last sync: <strong id="lastSyncText">—</strong></span>
+            <span>Last data change: <strong id="lastChangeText">—</strong></span>
+            <span>Tournament status: <strong id="tourneyStatusText">—</strong></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">OBS Browser Source &amp; Live Displays</h2>
+          </div>
+
+          <div class="obs-links">
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>OBS Bracket (1920×1080)</strong>
+                <code>/obs</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/obs">Copy</button>
+                <a href="/obs" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>OBS Bracket (Transparent)</strong>
+                <code>/obs?transparent=1</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/obs?transparent=1">Copy</button>
+                <a href="/obs?transparent=1" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>Song Card Overlay</strong>
+                <code>/song</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/song">Copy</button>
+                <a href="/song" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>Song Jacket Overlay</strong>
+                <code>/jack</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/jack">Copy</button>
+                <a href="/jack" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>Player A Name Overlay</strong>
+                <code>/player?a</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/player?a">Copy</button>
+                <a href="/player?a" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>Player B Name Overlay</strong>
+                <code>/player?b</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/player?b">Copy</button>
+                <a href="/player?b" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>Score A Overlay</strong>
+                <code>/score?a</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/score?a">Copy</button>
+                <a href="/score?a" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>Score B Overlay</strong>
+                <code>/score?b</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/score?b">Copy</button>
+                <a href="/score?b" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+
+            <div class="obs-link-card">
+              <div class="obs-link-info">
+                <strong>Tournament Name Overlay</strong>
+                <code>/tournament</code>
+              </div>
+              <div class="obs-link-actions">
+                <button type="button" class="btn btn-sm" data-copy-path="/tournament">Copy</button>
+                <a href="/tournament" target="_blank" class="btn btn-sm btn-primary">Open</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="sheet-card">
+        <div class="sheet-toolbar">
+          <div class="sheet-legend">
+            <span class="legend-item"><span class="swatch swatch-yellow"></span> Editable Inputs (Players &amp; Scores)</span>
+            <span class="legend-item"><span class="swatch swatch-green"></span> Auto-Calculated Teams &amp; Winners</span>
+            <span class="legend-item"><span class="swatch swatch-tie"></span> Tie (Manual Score Change Required)</span>
+          </div>
+          <div id="sheetToolbarActions" class="form-row">
+            <span id="editModeHint"></span>
+            <button id="clearScoresBtn" type="button" class="btn btn-sm btn-danger">Clear Scores</button>
+            <button id="resetAllBtn" type="button" class="btn btn-sm btn-danger">Reset All</button>
+          </div>
+        </div>
+
+        <div class="sheet-scroll">
+          <div class="sheet-title-row">
+            <input
+              id="tournamentTitleInput"
+              type="text"
+              class="sheet-title-input"
+              value="SCORE BOARD"
+              aria-label="Tournament title"
+            />
+          </div>
+          <p class="sheet-note">
+            Yellow cells are inputs: enter player names (2 per team) and each team's score. Teams and winners fill in automatically. A tie shows "Tie" until a score is changed.
+          </p>
+
+          <table class="sheet-table">
+            <colgroup>
+              <col class="col-a" />
+              <col class="col-b" />
+              <col class="col-c" />
+              <col class="col-d" />
+              <col class="col-e" />
+              <col class="col-f" />
+              <col class="col-g" />
+              <col class="col-h" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Players</th>
+                <th>Teams (quarterfinals)</th>
+                <th>Score</th>
+                <th>Quarterfinal winners</th>
+                <th>Score</th>
+                <th>Semifinal winners</th>
+                <th>Score</th>
+                <th>Champion</th>
+              </tr>
+            </thead>
+            <tbody id="sheetBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Live Head-to-Head "TOTAL SCORE" Panel Controls (/match)</h2>
+          <div class="form-row">
+            <label for="spotlightSelect" class="field-label" style="margin:0;">Spotlighted Match:</label>
+            <select id="spotlightSelect" class="input-dark">
+              <option value="qf_1">QF 1 (Team 1 vs Team 2)</option>
+              <option value="qf_2">QF 2 (Team 3 vs Team 4)</option>
+              <option value="qf_3">QF 3 (Team 5 vs Team 6)</option>
+              <option value="qf_4">QF 4 (Team 7 vs Team 8)</option>
+              <option value="sf_1">SF 1 (Winner QF1 vs Winner QF2)</option>
+              <option value="sf_2">SF 2 (Winner QF3 vs Winner QF4)</option>
+              <option value="final">FINAL (Winner SF1 vs Winner SF2)</option>
+            </select>
+            <button id="saveSongsBtn" type="button" class="btn btn-primary btn-sm">Save Song Breakdown</button>
+            <button id="applySongSumBtn" type="button" class="btn btn-sm">Sum Songs → Match Score</button>
+          </div>
+        </div>
+        <p class="brand-sub" style="margin-bottom:8px;">
+          Optional per-song breakdown for the <code>/match</code> broadcast screen (inspired by the <code>TOTAL SCORE</code> layout). Team totals automatically reflect the Google Sheet / Bracket scores.
+        </p>
+        <div id="spotlightGrid" class="spotlight-grid"></div>
+      </section>
+    </section>
+
+    <!-- TAB 2: Song Overlay Controls (from main app) -->
+    <section id="tabpanel-song-controls" class="tab-panel" role="tabpanel" aria-labelledby="tabSongControls">
+      <div class="control-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Current Match Players &amp; Scores (Overlay Sync)</h2>
+          </div>
+          
+          <div class="song-grid">
+            <div class="song-field-group">
+              <label for="overlayPlayerA">Player A Name</label>
+              <input type="text" id="overlayPlayerA" class="input-dark" placeholder="Player A" list="namesList" />
+              <datalist id="namesList"></datalist>
+            </div>
+            
+            <div class="song-field-group">
+              <label for="overlayPlayerB">Player B Name</label>
+              <input type="text" id="overlayPlayerB" class="input-dark" placeholder="Player B" list="namesList" />
+            </div>
+            
+            <div class="song-field-group">
+              <label for="overlayScoreA">Score A</label>
+              <input type="number" id="overlayScoreA" class="input-dark" step="0.01" min="0" value="0.00" />
+            </div>
+            
+            <div class="song-field-group">
+              <label for="overlayScoreB">Score B</label>
+              <input type="number" id="overlayScoreB" class="input-dark" step="0.01" min="0" value="0.00" />
+            </div>
+            
+            <div class="song-field-group" style="grid-column: 1 / -1;">
+              <button id="overlayUpdateScores" class="btn btn-primary">Update Overlay Scores</button>
+              <button id="overlaySwapPlayers" class="btn">Swap A/B</button>
+              <button id="overlayClearAll" class="btn btn-danger">Clear All</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Song Selection &amp; Jacket Preview</h2>
+          </div>
+          
+          <div class="song-grid">
+            <div class="song-field-group" style="grid-column: 1 / -1;">
+              <label>Current Song</label>
+              <div id="songWrap" style="position: relative;">
+                <input type="hidden" id="overlaySong" value="">
+                <button type="button" id="overlaySongBtn" class="btn" style="width: 100%; text-align: left; padding: 12px; display: flex; align-items: center; gap: 10px;" onclick="toggleOverlaySongs()">
+                  <div id="overlaySongThumb" class="ph">♪</div>
+                  <div class="meta" style="flex: 1;">
+                    <div class="t">— no song selected —</div>
+                    <small id="overlaySongMeta"></small>
+                  </div>
+                </button>
+                <div id="overlaySongList" hidden style="position: absolute; z-index: 10; left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; max-height: 320px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.3); margin-top: 4px;">
+                  <input type="text" id="overlaySongSearch" placeholder="Search songs..." class="input-dark" style="margin: 8px; border: 1px solid var(--border);" oninput="filterOverlaySongs()">
+                  <div id="overlaySongRows"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="song-field-group">
+              <label>Tournament / Stage</label>
+              <select id="overlayTournament" class="input-dark">
+                <option value="Vòng bảng">Vòng bảng</option>
+                <option value="Vòng tứ kết">Vòng tứ kết</option>
+                <option value="Vòng bán kết">Vòng bán kết</option>
+                <option value="Trận tranh hạng ba">Trận tranh hạng ba</option>
+                <option value="Trận chung kết">Trận chung kết</option>
+              </select>
+            </div>
+            
+            <div class="song-field-group" style="grid-column: 1 / -1; display: flex; gap: 8px;">
+              <button id="overlayUpdateAll" class="btn btn-primary" style="flex: 1;">Update All Overlay State</button>
+              <button id="reloadLists" class="btn">Reload txt files</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel song-controls-panel">
+        <h3>Song Card &amp; Jacket Live Preview</h3>
+        <div class="song-grid">
+          <div class="song-display-card">
+            <div id="previewSongName" class="song-display-name">— no song —</div>
+            <div id="previewSongArtist" class="song-display-artist"></div>
+            <div class="song-display-info">
+              <div id="previewSongLevel" style="background: linear-gradient(135deg, var(--maimai-purple), var(--maimai-purple-dark)); border: 2px solid #c6a1ff; border-radius: 999px; padding: 4px 16px; font-size: 18px; font-weight: 800; color: white;">—</div>
+              <div id="previewSongType">
+                <img id="previewSongLogo" src="" alt="Song type" style="height: 40px; display: none;">
+              </div>
+            </div>
+            <div class="song-jacket-preview">
+              <div id="previewJacketPlaceholder" class="jacket-placeholder">♪</div>
+              <img id="previewJacketImg" class="jacket-thumb" style="display: none;" alt="Jacket">
+            </div>
+          </div>
+
+          <div class="song-display-card">
+            <div style="font-size: 14px; color: var(--text-muted); text-align: left;">
+              <div><strong>OBS Browser Sources:</strong></div>
+              <div style="font-family: monospace; font-size: 12px; margin-top: 8px; padding: 8px; background: var(--bg); border-radius: 4px; border: 1px solid var(--border);">
+                /song &nbsp; — Song Card (name, artist, level, type logo)<br>
+                /jack &nbsp; — Song Jacket (full image)<br>
+                /player?a &nbsp; — Player A Name<br>
+                /player?b &nbsp; — Player B Name<br>
+                /score?a &nbsp; — Score A<br>
+                /score?b &nbsp; — Score B<br>
+                /tournament &nbsp; — Tournament Name
+              </div>
+              <div style="margin-top: 16px; font-size: 12px; color: var(--accent-bright);">
+                Overlays auto-reload when state changes (polls /api/state every 1s)
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB 3: Settings (merged) -->
+    <section id="tabpanel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tabSettings">
+      <div class="control-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Server &amp; State Configuration</h2>
+          </div>
+          
+          <div class="song-field-group">
+            <label>State File</label>
+            <code id="stateFilePath">state.json</code>
+          </div>
+          
+          <div class="song-field-group">
+            <label>Names File</label>
+            <code id="namesFilePath">names.txt</code>
+          </div>
+          
+          <div class="song-field-group">
+            <label>Songs File</label>
+            <code id="songsFilePath">songs.txt</code>
+          </div>
+          
+          <div class="song-field-group">
+            <label>Jackets Directory</label>
+            <code id="jacketsDirPath">jackets/</code>
+          </div>
+
+          <div class="song-field-group" style="margin-top: 16px;">
+            <button id="reloadAllBtn" class="btn btn-primary">Reload All Files &amp; Reset State</button>
+            <button id="bumpVersionBtn" class="btn">Force Overlay Reload (Bump Version)</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Google Sheets Sync Settings</h2>
+          </div>
+          
+          <form id="settingsSheetConfigForm" class="form-row" style="flex-direction: column; align-items: stretch;">
+            <input
+              id="settingsSheetUrlInput"
+              type="url"
+              class="input-dark"
+              placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=0"
+              aria-label="Google Sheets URL"
+            />
+            <select id="settingsPollIntervalSelect" class="input-dark" aria-label="Sync interval">
+              <option value="1000">Poll: 1.0s</option>
+              <option value="1500" selected>Poll: 1.5s</option>
+              <option value="2000">Poll: 2.0s</option>
+              <option value="5000">Poll: 5.0s</option>
+            </select>
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+              <button type="submit" class="btn btn-primary">Save Sheet Config</button>
+              <button id="settingsSyncNowBtn" type="button" class="btn">Sync Now</button>
+            </div>
+          </form>
+
+          <div class="meta-line" style="margin-top: 12px;">
+            <span>Sync Mode: <strong id="settingsSyncMode">—</strong></span>
+            <span>Last Sync: <strong id="settingsLastSync">—</strong></span>
+            <span>Status: <strong id="settingsSyncStatus">—</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top: 16px;">
+        <div class="panel-header">
+          <h2 class="panel-title">Color Scheme Reference</h2>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+          <div style="padding: 12px; border-radius: 8px; background: var(--sheet-yellow); border: 1px solid var(--sheet-border);">
+            <strong>Yellow</strong> — Editable input fields (player names, scores)
+          </div>
+          <div style="padding: 12px; border-radius: 8px; background: var(--sheet-green); border: 1px solid var(--sheet-border);">
+            <strong>Green</strong> — Auto-calculated (team names, winners, champions)
+          </div>
+          <div style="padding: 12px; border-radius: 8px; background: var(--sheet-tie); border: 1px solid var(--sheet-border);">
+            <strong>Amber</strong> — Tie state (manual score change required)
+          </div>
+          <div style="padding: 12px; border-radius: 8px; background: var(--sheet-pending); border: 1px solid var(--sheet-border);">
+            <strong>Gray</strong> — Pending / TBD state
+          </div>
+          <div style="padding: 12px; border-radius: 8px; background: #bbf7d0; border: 1px solid var(--sheet-border); color: #064e3b;">
+            <strong>Bright Green</strong> — Champion
+          </div>
+          <div style="padding: 12px; border-radius: 8px; background: linear-gradient(135deg, var(--maimai-purple), var(--maimai-purple-dark)); color: white;">
+            <strong>Maimai Purple</strong> — Song card accents, level badges
+          </div>
+          <div style="padding: 12px; border-radius: 8px; background: var(--maimai-pink); color: white;">
+            <strong>Maimai Pink</strong> — Song titles, UI highlights
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/organizer.js"></script>
+</body>
+</html>

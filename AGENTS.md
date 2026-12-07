@@ -1,0 +1,200 @@
+# AGENTS.md
+
+Instructions for AI agents working in this repository.
+
+## Project Overview
+
+Unified OBS overlay system for maimai DX tournament streams. A single-file Flask app
+(`combined/app.py`) serves an admin panel, organizer console, and transparent overlay pages
+that are added as OBS Browser Sources. State is shared through `state.json`; overlay pages
+poll `/api/state` once per second and reload themselves when the version number changes.
+
+**Run:** `python combined/app.py` → http://127.0.0.1:5000
+
+**Dependencies:** `flask`, `markupsafe` (Python 3, installed globally).
+
+## Structure
+
+```
+combined/
+├── app.py                 # Entire application: routes, admin panel, templates, engine
+├── state.json             # Live state (players, scores, song, tournament, bracket, version)
+├── names.txt              # Player names, one per line (UTF-8)
+├── songs.txt              # Song list, one per line, format:
+                            # Song - Artist - DX/STD - Level - ID
+├── jackets/<ID>.png       # Song jacket images, matched by song's ID field
+├── lib/
+│   └── engine.py          # Unified tournament engine (bracket logic, song parsing, state)
+├── public/
+│   ├── organizer.html     # Organizer console (tabs: Bracket, Song Controls, Settings)
+│   ├── obs.html           # OBS bracket display
+│   ├── match.html         # Live TOTAL SCORE match panel
+│   ├── song.html          # Song card overlay (served by /song route)
+│   ├── jack.html          # Song jacket overlay (served by /jack route)
+│   ├── player.html        # Player name overlay (served by /player route)
+│   ├── score.html         # Score overlay (served by /score route)
+│   ├── tournament.html    # Tournament name overlay (served by /tournament route)
+│   ├── js/
+│   │   ├── common.js      # Shared helpers (escapeHtml, formatScore, SSE, etc.)
+│   │   ├── organizer.js   # Organizer console logic
+│   │   ├── obs.js         # OBS bracket rendering
+│   │   └── match.js       # Match panel rendering
+│   └── styles/
+│       ├── organizer.css  # Organizer console styles
+│       ├── obs.css        # OBS bracket styles (maimai theme)
+│       └── match.css      # Match panel styles (maimai theme)
+```
+
+## Routes
+
+| Route | Purpose |
+|---|---|
+| `/` | Admin panel (control scores, players, song, tournament) |
+| `/organizer` | Organizer console (tournament bracket + song overlay controls + settings) |
+| `/api/set` | POST JSON to update overlay state fields, bumps `version` |
+| `/api/state` | GET current state (polled by overlays) |
+| `/api/reload` | POST bumps `version` (forces overlays to reload) |
+| `/api/sync/config` | POST to configure Google Sheets sync |
+| `/api/tournament/update` | POST to update tournament bracket state |
+| `/api/tournament/reset` | POST to reset tournament bracket |
+| `/player?a\|b` | Player name overlay |
+| `/score?a\|b` | Score overlay |
+| `/song` | Song card overlay (name, artist, level, DX/STD logo) |
+| `/jack` | Song jacket overlay (`jackets/<ID>.png`) |
+| `/tournament` | Tournament name overlay |
+| `/obs` | OBS bracket display (4 QF, 2 SF, Final, Champion + SVG connectors) |
+| `/match` | Live TOTAL SCORE match panel (3-song breakdown, jackets, totals) |
+| `/jacket/<file>` | Static jacket file serving |
+| `/styles/<file>` | Static CSS serving |
+| `/js/<file>` | Static JS serving |
+
+## Conventions
+
+- Keep everything in `combined/app.py` and `combined/lib/engine.py`. The inline HTML/CSS templates are the pattern; do not introduce a separate frontend build or move templates out without being asked.
+- State mutation must happen under `threading.Lock` and must bump `version`, otherwise overlays never update.
+- All responses are sent with no-cache headers (`add_headers`) — overlays must never cache.
+- Scores are stored as strings quantized to 2 decimals via `Decimal`. Keep that behavior (invalid input falls back to `0.00`).
+- Text files are read with `utf-8-sig` encoding (BOM-tolerant). Keep it — song titles contain Vietnamese and Japanese characters.
+- No test framework is configured. Verification is manual: run the app and hit the routes.
+- The `leaderboard/` and `song-choices/` directories are **separate, self-contained projects**. Do not touch them unless explicitly asked.
+
+## MANDATORY DEVELOPMENT PROTOCOL
+
+You MUST follow this development workflow for every task.
+
+The workflow is:
+
+INSPECT -> PLAN -> MAKE -> TEST -> REPORT -> ASK -> REPEAT
+
+### 1. INSPECT
+- Inspect the existing project before changing anything.
+- Read relevant source files and configuration.
+- Understand existing architecture and dependencies.
+- Never assume existing functionality without checking it.
+- Do not rewrite working components unnecessarily.
+
+### 2. PLAN
+- Break the requested work into small milestones.
+- Each milestone must have clear acceptance criteria.
+- Prioritize the smallest useful implementation.
+- Identify technical risks and dependencies.
+- Ask the user only when a decision genuinely blocks progress.
+
+### 3. MAKE
+- Implement ONE milestone at a time.
+- Write actual working code, not placeholders or pseudocode.
+- Preserve existing functionality.
+- Do not silently remove existing features.
+- Do not mark incomplete functionality as implemented.
+
+### 4. TEST (MANDATORY)
+After every implementation milestone:
+- Run relevant automated tests.
+- Run linting and type checking when available.
+- Run the application and verify the affected functionality.
+- Check application logs for errors.
+- For UI changes, inspect the actual rendered interface.
+- For API changes, test actual requests and responses.
+
+If any test fails:
+1. Investigate the failure.
+2. Fix the underlying problem.
+3. Run the failed test again.
+4. Repeat until it passes.
+
+NEVER claim a test passed without actually running it.
+NEVER skip testing because the change appears simple.
+
+If testing is blocked, explain why and report what remains unverified.
+
+In this project, testing means:
+- `python combined/app.py` starts without errors.
+- `GET /api/state` returns the expected JSON with unified state.
+- `POST /api/set` updates `state.json` and bumps `version`.
+- `POST /api/tournament/update` updates bracket state.
+- The affected overlay route (`/player`, `/score`, `/song`, `/jack`, `/tournament`, `/obs`, `/match`) renders correctly in a browser.
+- Organizer console loads and shows all three tabs with correct data.
+
+### 5. REPORT
+After each milestone, provide:
+- What was implemented.
+- Files created or modified.
+- Tests executed.
+- Actual test results.
+- Known issues or limitations.
+- Whether acceptance criteria were met.
+
+Distinguish between:
+- PASSED: Actually tested successfully.
+- FAILED: Tested but unsuccessful.
+- NOT TESTED: Not executed.
+- BLOCKED: Could not execute due to a specific blocker.
+
+### 6. ASK (MANDATORY USER CHECKPOINT)
+After each completed milestone:
+- Present the implementation and test results.
+- Show screenshots or relevant output when appropriate.
+- Ask the user to review the result.
+- Ask whether to proceed, modify, or fix something.
+
+STOP and WAIT for the user's response.
+
+Do not automatically proceed to the next milestone until the user has responded.
+
+Do not ask vague questions such as "What next?" Ask specific questions related to the implementation.
+
+### 7. REPEAT
+Based on user feedback:
+- Modify the current implementation if requested.
+- Re-test all affected functionality.
+- Report the changes.
+- Ask for approval again.
+
+Continue until all milestones are completed.
+
+### 8. COMPLETION REQUIREMENTS
+A task is NOT complete merely because code has been written.
+
+Only declare completion when:
+- All planned milestones are implemented.
+- All acceptance criteria are satisfied.
+- Relevant tests have been executed.
+- The application builds and runs successfully.
+- Known limitations are documented.
+- The user has reviewed and accepted the result.
+
+## STRICT RULES
+- Never skip MAKE -> TEST -> REPORT -> ASK.
+- Never fake test results.
+- Never claim unfinished work is complete.
+- Never silently ignore errors.
+- Never move to another milestone without user approval.
+- Never replace actual implementation with documentation alone.
+- Prefer small, verified changes over large, untested changes.
+
+The user is the final decision-maker.
+You are responsible for implementation and verification.
+
+## Progress Notes
+
+- 2026-12-08: `/tournament` displays the admin-selected tournament type. Store it separately as `tournament_type`; `tournament` remains the bracket object. `/tourament` permanently redirects to `/tournament` for typo compatibility.

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tournament Bracket — OBS Display</title>
+  <link rel="stylesheet" href="/styles/obs.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="stage">
+    <header class="obs-header">
+      <div class="title-plaque">
+        <span class="title-badge">2v2 BRACKET</span>
+        <h1 id="obsTitle" class="title-text">SCORE BOARD</h1>
+      </div>
+
+      <div id="liveHud" class="live-hud">
+        <span class="live-dot"></span>
+        <span id="liveHudText">LIVE SCOREBOARD</span>
+      </div>
+    </header>
+
+    <section id="bracketWrap" class="bracket-wrap">
+      <svg id="connectorSvg" class="connector-svg" aria-hidden="true"></svg>
+
+      <div class="bracket-columns">
+        <div class="round-col">
+          <div class="round-heading">Quarterfinals</div>
+          <div class="round-slots">
+            <div id="card-qf_1" class="match-card"></div>
+            <div id="card-qf_2" class="match-card"></div>
+            <div id="card-qf_3" class="match-card"></div>
+            <div id="card-qf_4" class="match-card"></div>
+          </div>
+        </div>
+
+        <div class="round-col">
+          <div class="round-heading">Semifinals</div>
+          <div class="round-slots">
+            <div id="card-sf_1" class="match-card"></div>
+            <div id="card-sf_2" class="match-card"></div>
+          </div>
+        </div>
+
+        <div class="round-col">
+          <div class="round-heading">Final</div>
+          <div class="round-slots">
+            <div id="card-final" class="match-card"></div>
+          </div>
+        </div>
+
+        <div class="round-col">
+          <div class="round-heading">Champion</div>
+          <div class="round-slots">
+            <div id="championCard" class="champion-card"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/obs.js"></script>
+</body>
+</html>
