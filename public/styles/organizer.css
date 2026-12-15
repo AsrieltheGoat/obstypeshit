@@ -805,3 +805,135 @@ col.col-h { width: 11%; }
   opacity: 1;
   transform: translateY(0);
 }
+
+/* ======================= Format Toggle ======================= */
+.format-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.format-toggle {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
+.format-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.format-btn:hover {
+  background: #223042;
+  color: var(--text);
+}
+
+.format-btn.format-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.format-note {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 1v1 table columns */
+.sheet-table-1v1 th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+
+/* ======================= Format Toggle ======================= */
+.format-switch {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
+.format-switch .mode-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.format-switch .mode-btn:hover {
+  background: #223042;
+  color: var(--text);
+}
+
+.format-switch .mode-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.format-note {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 1v1 table columns */
+.sheet-table-1v1 th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* 2v2 table columns */
+.sheet-table-2v2 th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.sheet-table-2v2 th[colspan="2"] {
+  font-size: 12px;
+}
+
+/* Column widths for 2v2 (more columns) */
+.sheet-table-2v2 col.col-a { width: 10%; }
+.sheet-table-2v2 col.col-b { width: 11%; }
+.sheet-table-2v2 col.col-c { width: 10%; }
+.sheet-table-2v2 col.col-d { width: 11%; }
+.sheet-table-2v2 col.col-e { width: 8%; }
+.sheet-table-2v2 col.col-f { width: 10%; }
+.sheet-table-2v2 col.col-g { width: 10%; }
+.sheet-table-2v2 col.col-h { width: 10%; }
+.sheet-table-2v2 col.col-i { width: 10%; }
+.sheet-table-2v2 col.col-j { width: 10%; }
+
+@media (max-width: 1400px) {
+  .control-grid {
+    grid-template-columns: 1fr;
+  }
+}

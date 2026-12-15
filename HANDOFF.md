@@ -1,74 +1,31 @@
-# maimai Tournament OBS — Development Handoff
+# maimai Tournament OBS — Project Handoff
 
 ## Project
-Existing Flask-based OBS tournament administration system, uploaded as `combined.7z`.
+Single-file Flask server ([app.py](file:///D:/obs/web/combined/app.py)) for maimai DX 1v1 (16-player) and 2v2 (8-team) tournament overlays and bracket management.
 
-## Objective
-Extend the existing 2v2 tournament system to support 16-player 1v1 single elimination while maintaining backward compatibility.
+**Run:** `python app.py` (or `start.bat`) → `http://127.0.0.1:5000`
+Flask restarts automatically when Python source changes, with the debugger disabled. Refresh open pages to pick up HTML, CSS, or JavaScript edits.
 
-## Existing functionality
-- Admin panel: `/`
-- Tournament organizer: `/organizer`
-- OBS bracket: `/obs`
-- Match breakdown: `/match`
-- Player overlay: `/player`
-- Score overlay: `/score`
-- Song information: `/song`
-- Song jacket: `/jack`
-- Tournament stage: `/tournament`
-- SSE updates: `/api/events`
-- Google Sheets synchronization
+## Current Architecture (Local SQLite Mode)
+- **Primary Database:** `data.db` (SQLite, WAL mode) with tables:
+  - `tournament_meta` (overlay fields `a`, `b`, `song`, `score_a`, `score_b`, `tournament_type`, `version`, and tournament metadata)
+  - `teams` (16 slots for 1v1 / 8 teams for 2v2)
+  - `matches` (15 matches across `round_of_16`, `quarterfinal`, `semifinal`, `final`)
+  - `match_songs` (3 songs per match)
+- **External DB Edits:** `_poller_loop()` checks `PRAGMA data_version` every 1s and reloads/broadcasts state automatically if `data.db` is edited externally (e.g. via the `sqlite` MCP server).
+- **Fallback & Imports:** `state.json` is kept in sync as a mirror/fallback; `names.txt` and `songs.txt` remain the import files for player names and songs; `jackets/<ID>.png` provides song jackets.
+- **Google Sheets Sync:** Disabled (`sync.mode` is locked to `"manual"`; `/api/sync/config` rejects `mode: "sheet"` / `syncNow`; sheet controls are hidden in `public/organizer.html`).
 
-## Tournament requirements
-- Support both 1v1 and 2v2.
-- 1v1: 16 → 8 → 4 → 2 → 1 champion.
-- 15 matches across four rounds.
-- Horizontal left-to-right elimination bracket.
-- Highlight winners and dim eliminated players.
-- Support ties and incomplete matches.
-- Target 1920×1080 OBS browser source.
-- Preserve existing routes and reusable overlays.
+## Active Routes
+- `/` — Admin panel (Player A/B, round-filtered 1v1 matchup buttons that reset scores to `0.00` on click, live score controls, song picker, tournament stage selector)
+- `/organizer` — Organizer console (Bracket, Song Controls, Settings)
+- `/obs` — Transparent OBS bracket overlay (`public/obs.html`, `public/styles/obs.css`, `public/js/obs.js`) using SSE (`/api/events`)
+- `/match` — Live TOTAL SCORE match breakdown panel
+- `/player?a|b`, `/score?a|b`, `/song`, `/jack`, `/tournament` (`/tourament` redirects to `/tournament`)
+- `/api/state`, `/api/set` (recalculates bracket on match score updates & broadcasts SSE), `/api/reload`, `/api/events`, `/api/tournament/update`, `/api/tournament/reset`, `/api/names`, `/api/songs`
 
-## Google Sheets
-Spreadsheet ID: `17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8`
-
-Existing 2v2 tab:
-- Name: `Trang tính1`
-- GID: 0
-- Preserve all existing data.
-
-New 1v1 tab:
-- Name: `1v1`
-- GID: 16001
-- Created successfully through Google Sheets API.
-- Headers in row 3; data in rows 4–19.
-- A: Players
-- B: R16 scores
-- C: Quarterfinalists
-- D: Quarterfinal scores
-- E: Semifinalists
-- F: Semifinal scores
-- G: Finalists
-- H: Final scores
-- I: Champion
-- Round entries begin at row 4, with strides of 1, 2, 4 and 8 respectively.
-- Automatic winner formulas, tie detection and score validation already added.
-- Formula runtime and visual verification remain pending.
-
-## Outstanding development
-1. Inspect actual repository structure and AGENTS.md.
-2. Implement configurable 1v1/2v2 tournament engine.
-3. Update Google Sheets synchronization.
-4. Implement organizer format selection.
-5. Implement responsive horizontal OBS bracket.
-6. Handle stale downstream scores when earlier winners change.
-7. Preserve existing SSE and overlay behavior.
-8. Add automated tests for both tournament modes.
-9. Run regression tests and package the updated project.
-
-## Constraints
-- Do not overwrite existing 2v2 data.
-- Do not assume previously proposed filenames are accurate without inspecting the repository.
-- No application source modifications have been confirmed yet.
-- Do not expose credentials or private configuration.
-- Test before deploying to production OBS.
+## OBS Layout Notes
+- Canvas: `1920x1080`
+- `leaderboard` scene: `Browser` (`http://127.0.0.1:5000/obs`, `1920x1080`), logo group `__unnamed0000` positioned at `(1258, 75)` above `Browser` (below `FINAL` / `CHAMPION` headings).
+- Keep `leaderboard.svg` and `list-of-shows.svg` as visual references.
+- The admin stage selector and `/tournament` use the bracket’s English round names: Round of 16 (1v1 only), Quarterfinal, Semifinal, Final. Champion is a result, not a selectable round. Old third-place selections clear on load.

@@ -55,11 +55,11 @@ def load_state() -> dict[str, Any]:
         "score_a": "0.00",
         "score_b": "0.00",
         "version": 0,
-        "teams": [],
+        "players": [],
         "matches": [],
         "tourney_name": "SCORE BOARD",  # bracket tournament name
         "tourney_status": "pending",
-        "champion_team_id": None,
+        "champion_player_id": None,
         "bracket": None,  # bracket tournament dict (new key)
     }
 
@@ -100,13 +100,27 @@ DEFAULT_SHEET_URL = (
     '17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8/edit?gid=0#gid=0'
 )
 
+PLAYER_COUNT = 16
+
 MATCH_DEFINITIONS = [
-    {'id': 'qf_1', 'round': 'quarterfinal', 'order': 1, 'label': 'QF 1', 'sourceA': ('team', 'team_1'), 'sourceB': ('team', 'team_2')},
-    {'id': 'qf_2', 'round': 'quarterfinal', 'order': 2, 'label': 'QF 2', 'sourceA': ('team', 'team_3'), 'sourceB': ('team', 'team_4')},
-    {'id': 'qf_3', 'round': 'quarterfinal', 'order': 3, 'label': 'QF 3', 'sourceA': ('team', 'team_5'), 'sourceB': ('team', 'team_6')},
-    {'id': 'qf_4', 'round': 'quarterfinal', 'order': 4, 'label': 'QF 4', 'sourceA': ('team', 'team_7'), 'sourceB': ('team', 'team_8')},
+    # Round of 16 — 8 matches over 16 individual player slots
+    {'id': 'r16_1', 'round': 'round_of_16', 'order': 1, 'label': 'R16 1', 'sourceA': ('player', 'player_1'), 'sourceB': ('player', 'player_2')},
+    {'id': 'r16_2', 'round': 'round_of_16', 'order': 2, 'label': 'R16 2', 'sourceA': ('player', 'player_3'), 'sourceB': ('player', 'player_4')},
+    {'id': 'r16_3', 'round': 'round_of_16', 'order': 3, 'label': 'R16 3', 'sourceA': ('player', 'player_5'), 'sourceB': ('player', 'player_6')},
+    {'id': 'r16_4', 'round': 'round_of_16', 'order': 4, 'label': 'R16 4', 'sourceA': ('player', 'player_7'), 'sourceB': ('player', 'player_8')},
+    {'id': 'r16_5', 'round': 'round_of_16', 'order': 5, 'label': 'R16 5', 'sourceA': ('player', 'player_9'), 'sourceB': ('player', 'player_10')},
+    {'id': 'r16_6', 'round': 'round_of_16', 'order': 6, 'label': 'R16 6', 'sourceA': ('player', 'player_11'), 'sourceB': ('player', 'player_12')},
+    {'id': 'r16_7', 'round': 'round_of_16', 'order': 7, 'label': 'R16 7', 'sourceA': ('player', 'player_13'), 'sourceB': ('player', 'player_14')},
+    {'id': 'r16_8', 'round': 'round_of_16', 'order': 8, 'label': 'R16 8', 'sourceA': ('player', 'player_15'), 'sourceB': ('player', 'player_16')},
+    # Quarterfinals
+    {'id': 'qf_1', 'round': 'quarterfinal', 'order': 1, 'label': 'QF 1', 'sourceA': ('winner', 'r16_1'), 'sourceB': ('winner', 'r16_2')},
+    {'id': 'qf_2', 'round': 'quarterfinal', 'order': 2, 'label': 'QF 2', 'sourceA': ('winner', 'r16_3'), 'sourceB': ('winner', 'r16_4')},
+    {'id': 'qf_3', 'round': 'quarterfinal', 'order': 3, 'label': 'QF 3', 'sourceA': ('winner', 'r16_5'), 'sourceB': ('winner', 'r16_6')},
+    {'id': 'qf_4', 'round': 'quarterfinal', 'order': 4, 'label': 'QF 4', 'sourceA': ('winner', 'r16_7'), 'sourceB': ('winner', 'r16_8')},
+    # Semifinals
     {'id': 'sf_1', 'round': 'semifinal', 'order': 1, 'label': 'SF 1', 'sourceA': ('winner', 'qf_1'), 'sourceB': ('winner', 'qf_2')},
     {'id': 'sf_2', 'round': 'semifinal', 'order': 2, 'label': 'SF 2', 'sourceA': ('winner', 'qf_3'), 'sourceB': ('winner', 'qf_4')},
+    # Final
     {'id': 'final', 'round': 'final', 'order': 1, 'label': 'FINAL', 'sourceA': ('winner', 'sf_1'), 'sourceB': ('winner', 'sf_2')},
 ]
 
@@ -121,29 +135,23 @@ def sanitize_player_name(val: Any) -> str:
     return re.sub(r'\s+', ' ', str(val)).strip()
 
 
-def format_team_display(team: dict[str, Any]) -> str:
-    p1 = sanitize_player_name(team.get('player_1_name'))
-    p2 = sanitize_player_name(team.get('player_2_name'))
-    if p1 and p2:
-        return f'{p1} & {p2}'
-    if p1:
-        return f'{p1} & TBD'
-    if p2:
-        return f'TBD & {p2}'
-    return f"Team {team['seed']} — TBD"
+def format_player_display(player: dict[str, Any]) -> str:
+    name = sanitize_player_name(player.get('name'))
+    if name:
+        return name
+    return f"Player {player['seed']}"
 
 
-def create_initial_teams() -> list[dict[str, Any]]:
+def create_initial_players() -> list[dict[str, Any]]:
     return [
         {
-            'id': f'team_{i}',
+            'id': f'player_{i}',
             'seed': i,
-            'player_1_name': '',
-            'player_2_name': '',
-            'display_name': f'Team {i} — TBD',
-            'short_name': f'Team {i}',
+            'name': '',
+            'display_name': f'Player {i}',
+            'short_name': f'P{i}',
         }
-        for i in range(1, 9)
+        for i in range(1, PLAYER_COUNT + 1)
     ]
 
 
@@ -158,22 +166,23 @@ def create_initial_matches() -> list[dict[str, Any]]:
             'round': d['round'],
             'order': d['order'],
             'label': d['label'],
-            'participant_a_id': sa_val if sa_type == 'team' else None,
-            'participant_b_id': sb_val if sb_type == 'team' else None,
+            'participant_a_id': sa_val if sa_type == 'player' else None,
+            'participant_b_id': sb_val if sa_type == 'player' else None,
             'score_a': None,
             'score_b': None,
-            'owner_a_team_id': sa_val if sa_type == 'team' else None,
-            'owner_b_team_id': sb_val if sb_type == 'team' else None,
+            'owner_a_player_id': sa_val if sa_type == 'player' else None,
+            'owner_b_player_id': sb_val if sa_type == 'player' else None,
             'stale_a': False,
             'stale_b': False,
             'stale_notice_a': None,
             'stale_notice_b': None,
             'status': 'pending',
-            'winner_team_id': None,
+            'winner_player_id': None,
             'songs': [
                 {'title': 'Song #1', 'jacket_url': '', 'score_a': None, 'score_b': None},
                 {'title': 'Song #2', 'jacket_url': '', 'score_a': None, 'score_b': None},
                 {'title': 'Song #3', 'jacket_url': '', 'score_a': None, 'score_b': None},
+                {'title': 'Song #4', 'jacket_url': '', 'score_a': None, 'score_b': None},
             ],
             'updated_at': now,
         })
@@ -186,10 +195,11 @@ def create_default_tournament_state() -> dict[str, Any]:
         'bracket': {
             'id': 'tourney_1',
             'name': 'SCORE BOARD',
-            'subtitle': '16-Player 2v2 Single-Elimination Tournament',
+            'subtitle': '16-Player 1v1 Single-Elimination Tournament',
+            'format': '1v1',
             'status': 'pending',
-            'champion_team_id': None,
-            'spotlight_match_id': 'qf_1',
+            'champion_player_id': None,
+            'spotlight_match_id': 'r16_1',
             'created_at': now,
             'updated_at': now,
         },
@@ -200,7 +210,7 @@ def create_default_tournament_state() -> dict[str, Any]:
             'gid': '0',
             'poll_interval_ms': 1500,
         },
-        'teams': create_initial_teams(),
+        'players': create_initial_players(),
         'matches': create_initial_matches(),
     }
     return recalculate_tournament(state)
@@ -261,31 +271,30 @@ def recalculate_tournament(input_state: dict[str, Any], *, clear_stale_scores: b
     state = copy.deepcopy(input_state)
     now = _now_iso()
 
-    team_map: dict[str, dict[str, Any]] = {}
-    for i in range(8):
-        t = state['teams'][i] if i < len(state.get('teams', [])) else {'id': f'team_{i + 1}', 'seed': i + 1}
-        t['id'] = f'team_{i + 1}'
-        t['seed'] = i + 1
-        t['player_1_name'] = sanitize_player_name(t.get('player_1_name'))
-        t['player_2_name'] = sanitize_player_name(t.get('player_2_name'))
-        t['short_name'] = f"Team {t['seed']}"
-        t['display_name'] = format_team_display(t)
-        state['teams'][i] = t
-        team_map[t['id']] = t
+    player_map: dict[str, dict[str, Any]] = {}
+    for i in range(PLAYER_COUNT):
+        pl = state['players'][i] if i < len(state.get('players', [])) else {'id': f'player_{i + 1}', 'seed': i + 1}
+        pl['id'] = f'player_{i + 1}'
+        pl['seed'] = i + 1
+        pl['name'] = sanitize_player_name(pl.get('name'))
+        pl['short_name'] = f"P{pl['seed']}"
+        pl['display_name'] = format_player_display(pl)
+        state['players'][i] = pl
+        player_map[pl['id']] = pl
 
     match_map = {m['id']: m for m in state['matches']}
 
     def resolve_source(source: tuple[str, str]) -> str | None:
         kind, ref = source
-        if kind == 'team':
+        if kind == 'player':
             return ref
         up = match_map.get(ref)
         if not up or up.get('status') != 'complete':
             return None
-        return up.get('winner_team_id')
+        return up.get('winner_player_id')
 
-    def team_label(tid: str | None) -> str:
-        return team_map[tid]['short_name'] if tid and tid in team_map else 'TBD'
+    def player_label(pid: str | None) -> str:
+        return player_map[pid]['short_name'] if pid and pid in player_map else 'TBD'
 
     for d in MATCH_DEFINITIONS:
         m = match_map[d['id']]
@@ -296,10 +305,11 @@ def recalculate_tournament(input_state: dict[str, Any], *, clear_stale_scores: b
         next_a = resolve_source(d['sourceA'])
         next_b = resolve_source(d['sourceB'])
 
-        if d['round'] != 'quarterfinal':
+        # Round-of-16 matches use fixed player seeds; all later rounds use prior-round winners.
+        if d['round'] != 'round_of_16':
             for side, next_id in (('a', next_a), ('b', next_b)):
                 score_k = f'score_{side}'
-                owner_k = f'owner_{side}_team_id'
+                owner_k = f'owner_{side}_player_id'
                 stale_k = f'stale_{side}'
                 notice_k = f'stale_notice_{side}'
                 score_val = m.get(score_k)
@@ -308,7 +318,7 @@ def recalculate_tournament(input_state: dict[str, Any], *, clear_stale_scores: b
                 if score_val is not None:
                     if owner_id and next_id != owner_id:
                         msg = (
-                            f"{d['label']} competitor changed ({team_label(owner_id)} → {team_label(next_id)}). "
+                            f"{d['label']} competitor changed ({player_label(owner_id)} → {player_label(next_id)}). "
                             f"Previous score ({format_score(score_val)}) invalidated."
                         )
                         if clear_stale_scores:
@@ -338,8 +348,8 @@ def recalculate_tournament(input_state: dict[str, Any], *, clear_stale_scores: b
                     if not clear_stale_scores:
                         m[notice_k] = None
         else:
-            m['owner_a_team_id'] = next_a
-            m['owner_b_team_id'] = next_b
+            m['owner_a_player_id'] = next_a
+            m['owner_b_player_id'] = next_b
             m['stale_a'] = False
             m['stale_b'] = False
             m['stale_notice_a'] = None
@@ -357,22 +367,22 @@ def recalculate_tournament(input_state: dict[str, Any], *, clear_stale_scores: b
             or m['score_b'] is None
         ):
             m['status'] = 'pending'
-            m['winner_team_id'] = None
+            m['winner_player_id'] = None
         else:
             cmp = compare_scores(m['score_a'], m['score_b'])
             if cmp == 0:
                 m['status'] = 'tie'
-                m['winner_team_id'] = None
+                m['winner_player_id'] = None
             elif cmp > 0:
                 m['status'] = 'complete'
-                m['winner_team_id'] = m['participant_a_id']
+                m['winner_player_id'] = m['participant_a_id']
             else:
                 m['status'] = 'complete'
-                m['winner_team_id'] = m['participant_b_id']
+                m['winner_player_id'] = m['participant_b_id']
 
     final_match = match_map['final']
-    champ_id = final_match['winner_team_id'] if final_match['status'] == 'complete' else None
-    state['bracket']['champion_team_id'] = champ_id
+    champ_id = final_match['winner_player_id'] if final_match['status'] == 'complete' else None
+    state['bracket']['champion_player_id'] = champ_id
     if champ_id:
         state['bracket']['status'] = 'complete'
     elif any(m['score_a'] is not None or m['score_b'] is not None for m in state['matches']):
@@ -386,7 +396,6 @@ def recalculate_tournament(input_state: dict[str, Any], *, clear_stale_scores: b
     return state
 
 
-# ============================================================
 # GOOGLE SHEETS SYNC (from leaderboard sheets_sync.py)
 # ============================================================
 
@@ -433,13 +442,12 @@ def extract_inputs_from_csv(csv_text: str) -> dict[str, Any]:
         raise ValueError(f'Unexpected sheet structure: expected at least 4 rows, found {len(rows)}.')
 
     title = sanitize_player_name(_get_cell(rows, 1, 0)) or 'SCORE BOARD'
-    teams = [
+    players = [
         {
-            'id': f'team_{i + 1}',
-            'player_1_name': sanitize_player_name(_get_cell(rows, 4 + i * 2, 0)),
-            'player_2_name': sanitize_player_name(_get_cell(rows, 5 + i * 2, 0)),
+            'id': f'player_{i + 1}',
+            'name': sanitize_player_name(_get_cell(rows, 4 + i, 0)),
         }
-        for i in range(8)
+        for i in range(PLAYER_COUNT)
     ]
 
     warnings: list[str] = []
@@ -452,15 +460,23 @@ def extract_inputs_from_csv(csv_text: str) -> dict[str, Any]:
         return {'value': parsed['value'], 'error': None}
 
     scores = {
-        'qf_1': {'a': cell_score(4, 2, 'QF1 Team 1'), 'b': cell_score(6, 2, 'QF1 Team 2')},
-        'qf_2': {'a': cell_score(8, 2, 'QF2 Team 3'), 'b': cell_score(10, 2, 'QF2 Team 4')},
-        'qf_3': {'a': cell_score(12, 2, 'QF3 Team 5'), 'b': cell_score(14, 2, 'QF3 Team 6')},
-        'qf_4': {'a': cell_score(16, 2, 'QF4 Team 7'), 'b': cell_score(18, 2, 'QF4 Team 8')},
-        'sf_1': {'a': cell_score(4, 4, 'SF1 Side A'), 'b': cell_score(8, 4, 'SF1 Side B')},
-        'sf_2': {'a': cell_score(12, 4, 'SF2 Side A'), 'b': cell_score(16, 4, 'SF2 Side B')},
-        'final': {'a': cell_score(4, 6, 'Final Side A'), 'b': cell_score(12, 6, 'Final Side B')},
+        'r16_1': {'a': cell_score(4, 2, 'R16_1 Player 1'), 'b': cell_score(4, 4, 'R16_1 Player 2')},
+        'r16_2': {'a': cell_score(4, 6, 'R16_2 Player 1'), 'b': cell_score(4, 8, 'R16_2 Player 2')},
+        'r16_3': {'a': cell_score(4, 10, 'R16_3 Player 1'), 'b': cell_score(4, 12, 'R16_3 Player 2')},
+        'r16_4': {'a': cell_score(4, 14, 'R16_4 Player 1'), 'b': cell_score(4, 16, 'R16_4 Player 2')},
+        'r16_5': {'a': cell_score(5, 2, 'R16_5 Player 1'), 'b': cell_score(5, 4, 'R16_5 Player 2')},
+        'r16_6': {'a': cell_score(5, 6, 'R16_6 Player 1'), 'b': cell_score(5, 8, 'R16_6 Player 2')},
+        'r16_7': {'a': cell_score(5, 10, 'R16_7 Player 1'), 'b': cell_score(5, 12, 'R16_7 Player 2')},
+        'r16_8': {'a': cell_score(5, 14, 'R16_8 Player 1'), 'b': cell_score(5, 16, 'R16_8 Player 2')},
+        'qf_1': {'a': cell_score(6, 2, 'QF1 Side A'), 'b': cell_score(6, 4, 'QF1 Side B')},
+        'qf_2': {'a': cell_score(6, 6, 'QF2 Side A'), 'b': cell_score(6, 8, 'QF2 Side B')},
+        'qf_3': {'a': cell_score(6, 10, 'QF3 Side A'), 'b': cell_score(6, 12, 'QF3 Side B')},
+        'qf_4': {'a': cell_score(6, 14, 'QF4 Side A'), 'b': cell_score(6, 16, 'QF4 Side B')},
+        'sf_1': {'a': cell_score(7, 2, 'SF1 Side A'), 'b': cell_score(7, 4, 'SF1 Side B')},
+        'sf_2': {'a': cell_score(7, 6, 'SF2 Side A'), 'b': cell_score(7, 8, 'SF2 Side B')},
+        'final': {'a': cell_score(7, 10, 'Final Side A'), 'b': cell_score(7, 12, 'Final Side B')},
     }
-    return {'title': title, 'teams': teams, 'scores': scores, 'warnings': warnings}
+    return {'title': title, 'players': players, 'scores': scores, 'warnings': warnings}
 
 
 def _apply_downstream_scores(
@@ -474,41 +490,48 @@ def _apply_downstream_scores(
     prev_m = next(m for m in prev_state['matches'] if m['id'] == match_id)
     m = next(m for m in cur_state['matches'] if m['id'] == match_id)
 
-    for side, cur_team in (('a', resolved_a), ('b', resolved_b)):
+    for side, cur_player in (('a', resolved_a), ('b', resolved_b)):
         val = incoming[side]['value']
         score_k = f'score_{side}'
-        owner_k = f'owner_{side}_team_id'
+        owner_k = f'owner_{side}_player_id'
         if val != prev_m[score_k]:
             m[score_k] = val
-            m[owner_k] = cur_team
+            m[owner_k] = cur_player
         else:
             m[score_k] = val
-            if val is not None and not prev_m[owner_k] and cur_team:
-                m[owner_k] = cur_team
+            if val is not None and not prev_m[owner_k] and cur_player:
+                m[owner_k] = cur_player
 
 
 def apply_sheet_inputs_to_state(current_state: dict[str, Any], extracted: dict[str, Any]) -> dict[str, Any]:
     nxt = copy.deepcopy(current_state)
     nxt['bracket']['name'] = extracted['title']
 
-    for i in range(8):
-        nxt['teams'][i]['player_1_name'] = extracted['teams'][i]['player_1_name']
-        nxt['teams'][i]['player_2_name'] = extracted['teams'][i]['player_2_name']
+    for i in range(PLAYER_COUNT):
+        nxt['players'][i]['name'] = extracted['players'][i]['name']
 
     for m in nxt['matches']:
-        if m['round'] == 'quarterfinal':
+        if m['round'] == 'round_of_16':
             inc = extracted['scores'][m['id']]
             m['score_a'] = inc['a']['value']
             m['score_b'] = inc['b']['value']
 
-    after_qf = recalculate_tournament(nxt, clear_stale_scores=False)
-    qf_winner = lambda mid: next((m['winner_team_id'] for m in after_qf['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
+    after_r16 = recalculate_tournament(nxt, clear_stale_scores=False)
+    r16_winner = lambda mid: next((m['winner_player_id'] for m in after_r16['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
+
+    _apply_downstream_scores(current_state, after_r16, 'qf_1', extracted['scores']['qf_1'], r16_winner('r16_1'), r16_winner('r16_2'))
+    _apply_downstream_scores(current_state, after_r16, 'qf_2', extracted['scores']['qf_2'], r16_winner('r16_3'), r16_winner('r16_4'))
+    _apply_downstream_scores(current_state, after_r16, 'qf_3', extracted['scores']['qf_3'], r16_winner('r16_5'), r16_winner('r16_6'))
+    _apply_downstream_scores(current_state, after_r16, 'qf_4', extracted['scores']['qf_4'], r16_winner('r16_7'), r16_winner('r16_8'))
+
+    after_qf = recalculate_tournament(after_r16, clear_stale_scores=False)
+    qf_winner = lambda mid: next((m['winner_player_id'] for m in after_qf['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
 
     _apply_downstream_scores(current_state, after_qf, 'sf_1', extracted['scores']['sf_1'], qf_winner('qf_1'), qf_winner('qf_2'))
     _apply_downstream_scores(current_state, after_qf, 'sf_2', extracted['scores']['sf_2'], qf_winner('qf_3'), qf_winner('qf_4'))
 
     after_sf = recalculate_tournament(after_qf, clear_stale_scores=False)
-    sf_winner = lambda mid: next((m['winner_team_id'] for m in after_sf['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
+    sf_winner = lambda mid: next((m['winner_player_id'] for m in after_sf['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
 
     _apply_downstream_scores(current_state, after_sf, 'final', extracted['scores']['final'], sf_winner('sf_1'), sf_winner('sf_2'))
     return recalculate_tournament(after_sf, clear_stale_scores=False)
@@ -517,8 +540,8 @@ def apply_sheet_inputs_to_state(current_state: dict[str, Any], extracted: dict[s
 def get_state_signature(state: dict[str, Any]) -> str:
     return json.dumps({
         'name': state['bracket']['name'],
-        'champion': state['bracket']['champion_team_id'],
-        'teams': [[t['player_1_name'], t['player_2_name']] for t in state['teams']],
+        'champion': state['bracket']['champion_player_id'],
+        'players': [[t['name']] for t in state['players']],
         'matches': [
             [
                 m['participant_a_id'],
@@ -528,14 +551,13 @@ def get_state_signature(state: dict[str, Any]) -> str:
                 m['stale_a'],
                 m['stale_b'],
                 m['status'],
-                m['winner_team_id'],
+                m['winner_player_id'],
             ]
             for m in state['matches']
         ],
     }, sort_keys=True)
 
 
-# ============================================================
 # PERSISTENCE (from leaderboard store.py)
 # ============================================================
 
@@ -558,8 +580,8 @@ def load_tournament_state() -> dict[str, Any]:
             **parsed,
             'bracket': {**base['bracket'], **(parsed.get('bracket') or {})},
             'sync': {**base['sync'], **(parsed.get('sync') or {})},
-            'teams': parsed['teams'] if isinstance(parsed.get('teams'), list) and len(parsed['teams']) == 8 else base['teams'],
-            'matches': parsed['matches'] if isinstance(parsed.get('matches'), list) and len(parsed['matches']) == 7 else base['matches'],
+            'players': parsed['players'] if isinstance(parsed.get('players'), list) and len(parsed['players']) == PLAYER_COUNT else base['players'],
+            'matches': parsed['matches'] if isinstance(parsed.get('matches'), list) and len(parsed['matches']) == len(MATCH_DEFINITIONS) else base['matches'],
         }
         return recalculate_tournament(merged)
     except Exception as exc:
@@ -709,36 +731,26 @@ def ensure_tournament_state() -> dict[str, Any]:
     global state
     with lock:
         needed = False
-        if "teams" not in state or not state["teams"]:
-            state["teams"] = create_initial_teams()
+        if "players" not in state or not state["players"] or len(state["players"]) != PLAYER_COUNT:
+            state["players"] = create_initial_players()
             needed = True
-        if "matches" not in state or not state["matches"]:
+        if "matches" not in state or not state["matches"] or len(state["matches"]) != len(MATCH_DEFINITIONS):
             state["matches"] = create_initial_matches()
             needed = True
-        if "tourney_name" not in state:
-            state["tourney_name"] = "SCORE BOARD"
-            needed = True
-        if "tourney_status" not in state:
-            state["tourney_status"] = "pending"
-            needed = True
-        if "champion_team_id" not in state:
-            state["champion_team_id"] = None
-            needed = True
-        
-        # Ensure tournament dict exists with proper structure
         if "bracket" not in state or not isinstance(state.get("bracket"), dict):
             state["bracket"] = {
                 'id': 'tourney_1',
                 'name': state.get("tourney_name", "SCORE BOARD"),
-                'subtitle': '16-Player 2v2 Single-Elimination Tournament',
+                'subtitle': '16-Player 1v1 Single-Elimination Tournament',
+                'format': '1v1',
                 'status': state.get("tourney_status", "pending"),
-                'champion_team_id': state.get("champion_team_id"),
-                'spotlight_match_id': 'qf_1',
+                'champion_player_id': state.get("champion_player_id"),
+                'spotlight_match_id': 'r16_1',
                 'created_at': _now_iso(),
                 'updated_at': _now_iso(),
             }
             needed = True
-        
+
         if needed:
             state = recalculate_tournament(state)
             save_state()

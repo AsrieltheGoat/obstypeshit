@@ -6,8 +6,8 @@ Instructions for AI agents working in this repository.
 
 Unified OBS overlay system for maimai DX tournament streams. A single-file Flask app
 (`combined/app.py`) serves an admin panel, organizer console, and transparent overlay pages
-that are added as OBS Browser Sources. State is shared through `state.json`; overlay pages
-poll `/api/state` once per second and reload themselves when the version number changes.
+that are added as OBS Browser Sources. Primary state is persisted in SQLite (`data.db`, WAL mode)
+and mirrored to `state.json`; overlay pages use SSE (`/api/events`) or poll `/api/state` once per second.
 
 **Run:** `python combined/app.py` → http://127.0.0.1:5000
 
@@ -18,7 +18,8 @@ poll `/api/state` once per second and reload themselves when the version number 
 ```
 combined/
 ├── app.py                 # Entire application: routes, admin panel, templates, engine
-├── state.json             # Live state (players, scores, song, tournament, bracket, version)
+├── data.db                # Primary SQLite database (WAL mode: tournament_meta, teams, matches, match_songs)
+├── state.json             # Mirrored state JSON (fallback if data.db is uninitialized)
 ├── names.txt              # Player names, one per line (UTF-8)
 ├── songs.txt              # Song list, one per line, format:
                             # Song - Artist - DX/STD - Level - ID
@@ -54,9 +55,11 @@ combined/
 | `/api/set` | POST JSON to update overlay state fields, bumps `version` |
 | `/api/state` | GET current state (polled by overlays) |
 | `/api/reload` | POST bumps `version` (forces overlays to reload) |
-| `/api/sync/config` | POST to configure Google Sheets sync |
+| `/api/sync/config` | POST sync settings (`mode="sheet"` and `syncNow` disabled; local DB mode only) |
 | `/api/tournament/update` | POST to update tournament bracket state |
 | `/api/tournament/reset` | POST to reset tournament bracket |
+| `/api/import` | POST reimport names from names.txt and songs from songs.txt into data.db/state, bumps `version` |
+| `/api/reset-scores` | POST reset all match scores and overlay scores to blank, keeps player names, bumps `version` |
 | `/player?a\|b` | Player name overlay |
 | `/score?a\|b` | Score overlay |
 | `/song` | Song card overlay (name, artist, level, DX/STD logo) |
@@ -198,3 +201,6 @@ You are responsible for implementation and verification.
 ## Progress Notes
 
 - 2026-12-08: `/tournament` displays the admin-selected tournament type. Store it separately as `tournament_type`; `tournament` remains the bracket object. `/tourament` permanently redirects to `/tournament` for typo compatibility.
+- 2026-12-09: Moved primary persistence to SQLite (`data.db`, WAL mode) with `PRAGMA data_version` polling for external SQLite/MCP edits; `state.json` is kept as a mirror/fallback and `names.txt`/`songs.txt` remain for imports. Disabled Google Sheets sync (`sync.mode = "manual"`, sheet UI hidden in `organizer.html`).
+- 2026-12-09: Redesigned `/obs` (`obs.html`, `obs.css`, `obs.js`) as a transparent, compact 1v1/2v2 bracket overlay, removed the 1s `location.reload()` loop in `obs.js`, fixed 1v1 `state.teams` name lookup, and updated `/` (`pickMatchup` resets scores to `0.00` + `api_set` recalculates bracket advancement & broadcasts SSE).
+- 2026-12-09: Cleaned up leftover `old_*.txt`, `server*.log`, `test_*.py`, and one-off helper scripts from `combined/`.

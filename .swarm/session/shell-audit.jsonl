@@ -1,3 +1,0 @@
-{"v":1,"type":"swarm-shell-audit-manifest","schemaVersion":1,"folded":{"totalDecisions":0,"byType":{},"corrupt":0,"dropped":0,"oldestTimestamp":null,"newestTimestamp":null},"updatedAt":"2026-12-07T19:20:12.021Z"}
-{"ts":"2026-12-07T19:20:12.017Z","sessionID":"ses_dae20256dffeRaYS6cGc0Qrbbd","agent":"architect","tool":"shell","command":"git status --porcelain"}
-{"ts":"2026-12-07T19:22:15.906Z","sessionID":"ses_dae0ca5c5ffeKlfW6WthhuEM3x","agent":"architect","tool":"shell","command":"git status --short --branch"}

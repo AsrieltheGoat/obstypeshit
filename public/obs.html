@@ -3,31 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tournament Bracket — OBS Display</title>
+  <title>Tournament Bracket - OBS Display</title>
   <link rel="stylesheet" href="/styles/obs.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
   <main class="stage">
-    <header class="obs-header">
-      <div class="title-plaque">
-        <span class="title-badge">2v2 BRACKET</span>
-        <h1 id="obsTitle" class="title-text">SCORE BOARD</h1>
-      </div>
-
-      <div id="liveHud" class="live-hud">
-        <span class="live-dot"></span>
-        <span id="liveHudText">LIVE SCOREBOARD</span>
-      </div>
-    </header>
-
     <section id="bracketWrap" class="bracket-wrap">
       <svg id="connectorSvg" class="connector-svg" aria-hidden="true"></svg>
 
-      <div class="bracket-columns">
+      <!-- 1v1 Format: 5 columns (Round of 16 -> QF -> SF -> Final -> Champion) -->
+      <div id="bracket1v1" class="bracket-columns bracket-1v1" style="display: none;">
         <div class="round-col">
-          <div class="round-heading">Quarterfinals</div>
+          <div class="round-heading">ROUND OF 16</div>
+          <div class="round-slots">
+            <div id="card-r16_1" class="match-card"></div>
+            <div id="card-r16_2" class="match-card"></div>
+            <div id="card-r16_3" class="match-card"></div>
+            <div id="card-r16_4" class="match-card"></div>
+            <div id="card-r16_5" class="match-card"></div>
+            <div id="card-r16_6" class="match-card"></div>
+            <div id="card-r16_7" class="match-card"></div>
+            <div id="card-r16_8" class="match-card"></div>
+          </div>
+        </div>
+
+        <div class="round-col">
+          <div class="round-heading">QUARTERFINAL</div>
           <div class="round-slots">
             <div id="card-qf_1" class="match-card"></div>
             <div id="card-qf_2" class="match-card"></div>
@@ -37,7 +40,7 @@
         </div>
 
         <div class="round-col">
-          <div class="round-heading">Semifinals</div>
+          <div class="round-heading">SEMIFINAL</div>
           <div class="round-slots">
             <div id="card-sf_1" class="match-card"></div>
             <div id="card-sf_2" class="match-card"></div>
@@ -45,16 +48,51 @@
         </div>
 
         <div class="round-col">
-          <div class="round-heading">Final</div>
+          <div class="round-heading">FINAL</div>
           <div class="round-slots">
             <div id="card-final" class="match-card"></div>
           </div>
         </div>
 
         <div class="round-col">
-          <div class="round-heading">Champion</div>
+          <div class="round-heading">CHAMPION</div>
           <div class="round-slots">
             <div id="championCard" class="champion-card"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2v2 Format: 4 columns (QF -> SF -> Final -> Champion) -->
+      <div id="bracket2v2" class="bracket-columns bracket-2v2">
+        <div class="round-col">
+          <div class="round-heading">QUARTERFINAL</div>
+          <div class="round-slots">
+            <div id="card-qf_1_2v2" class="match-card"></div>
+            <div id="card-qf_2_2v2" class="match-card"></div>
+            <div id="card-qf_3_2v2" class="match-card"></div>
+            <div id="card-qf_4_2v2" class="match-card"></div>
+          </div>
+        </div>
+
+        <div class="round-col">
+          <div class="round-heading">SEMIFINAL</div>
+          <div class="round-slots">
+            <div id="card-sf_1_2v2" class="match-card"></div>
+            <div id="card-sf_2_2v2" class="match-card"></div>
+          </div>
+        </div>
+
+        <div class="round-col">
+          <div class="round-heading">FINAL</div>
+          <div class="round-slots">
+            <div id="card-final_2v2" class="match-card"></div>
+          </div>
+        </div>
+
+        <div class="round-col">
+          <div class="round-heading">CHAMPION</div>
+          <div class="round-slots">
+            <div id="championCard_2v2" class="champion-card"></div>
           </div>
         </div>
       </div>
