@@ -1,8 +1,8 @@
 {
   "a": "Golden",
-  "b": "succheol",
+  "b": "Docfan",
   "song": "迷える音色は恋の唄 - Artist Name - STD - 12 - 5",
-  "tournament_type": "Round of 16",
+  "tournament_type": "",
   "tournament": {
     "id": "tourney_1",
     "name": "1v1 SCOREBOARD",
@@ -11,14 +11,14 @@
     "champion_team_id": null,
     "spotlight_match_id": "qf_1",
     "format": "1v1",
-    "created_at": "2026-12-15T12:03:01.928952Z",
-    "updated_at": "2026-12-15T12:03:02.018535Z",
+    "created_at": "2026-12-17T06:39:03.734704Z",
+    "updated_at": "2026-12-17T06:41:28.796412Z",
     "champion_player_id": null
   },
   "format": "1v1",
   "score_a": "0.00",
   "score_b": "0.00",
-  "version": 63,
+  "version": 77,
   "sync": {
     "mode": "manual",
     "sheet_url": "https://docs.google.com/spreadsheets/d/17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8/edit?gid=16001#gid=16001",
@@ -30,9 +30,9 @@
     {
       "id": "team_1",
       "seed": 1,
-      "player_1_name": "Golden",
+      "player_1_name": "jealousy",
       "player_2_name": "",
-      "display_name": "Golden & TBD",
+      "display_name": "jealousy & TBD",
       "short_name": "Team 1"
     },
     {
@@ -46,25 +46,25 @@
     {
       "id": "team_3",
       "seed": 3,
-      "player_1_name": "oye",
+      "player_1_name": "HgbcLG",
       "player_2_name": "",
-      "display_name": "oye & TBD",
+      "display_name": "HgbcLG & TBD",
       "short_name": "Team 3"
     },
     {
       "id": "team_4",
       "seed": 4,
-      "player_1_name": "MDucky",
+      "player_1_name": "Golden",
       "player_2_name": "",
-      "display_name": "MDucky & TBD",
+      "display_name": "Golden & TBD",
       "short_name": "Team 4"
     },
     {
       "id": "team_5",
       "seed": 5,
-      "player_1_name": "nicamoq",
+      "player_1_name": "Mika",
       "player_2_name": "",
-      "display_name": "nicamoq & TBD",
+      "display_name": "Mika & TBD",
       "short_name": "Team 5"
     },
     {
@@ -78,81 +78,81 @@
     {
       "id": "team_7",
       "seed": 7,
-      "player_1_name": "Anathema",
+      "player_1_name": "FISHHANE",
       "player_2_name": "",
-      "display_name": "Anathema & TBD",
+      "display_name": "FISHHANE & TBD",
       "short_name": "Team 7"
     },
     {
       "id": "team_8",
       "seed": 8,
-      "player_1_name": "Docfan",
+      "player_1_name": "nicamoq",
       "player_2_name": "",
-      "display_name": "Docfan & TBD",
+      "display_name": "nicamoq & TBD",
       "short_name": "Team 8"
     },
     {
       "id": "team_9",
       "seed": 9,
-      "player_1_name": "ayameru~",
+      "player_1_name": "Tanupi",
       "player_2_name": "",
-      "display_name": "ayameru~ & TBD",
+      "display_name": "Tanupi & TBD",
       "short_name": "Team 9"
     },
     {
       "id": "team_10",
       "seed": 10,
-      "player_1_name": "HgbcLG",
+      "player_1_name": "oye",
       "player_2_name": "",
-      "display_name": "HgbcLG & TBD",
+      "display_name": "oye & TBD",
       "short_name": "Team 10"
     },
     {
       "id": "team_11",
       "seed": 11,
-      "player_1_name": "Kiyoko",
+      "player_1_name": "Madohara",
       "player_2_name": "",
-      "display_name": "Kiyoko & TBD",
+      "display_name": "Madohara & TBD",
       "short_name": "Team 11"
     },
     {
       "id": "team_12",
       "seed": 12,
-      "player_1_name": "Tanupi",
+      "player_1_name": "ayameru~",
       "player_2_name": "",
-      "display_name": "Tanupi & TBD",
+      "display_name": "ayameru~ & TBD",
       "short_name": "Team 12"
     },
     {
       "id": "team_13",
       "seed": 13,
-      "player_1_name": "jealousy",
+      "player_1_name": "Docfan",
       "player_2_name": "",
-      "display_name": "jealousy & TBD",
+      "display_name": "Docfan & TBD",
       "short_name": "Team 13"
     },
     {
       "id": "team_14",
       "seed": 14,
-      "player_1_name": "FISHHANE",
+      "player_1_name": "Anathema",
       "player_2_name": "",
-      "display_name": "FISHHANE & TBD",
+      "display_name": "Anathema & TBD",
       "short_name": "Team 14"
     },
     {
       "id": "team_15",
       "seed": 15,
-      "player_1_name": "Madohara",
+      "player_1_name": "MDucky",
       "player_2_name": "",
-      "display_name": "Madohara & TBD",
+      "display_name": "MDucky & TBD",
       "short_name": "Team 15"
     },
     {
       "id": "team_16",
       "seed": 16,
-      "player_1_name": "Mika",
+      "player_1_name": "Kiyoko",
       "player_2_name": "",
-      "display_name": "Mika & TBD",
+      "display_name": "Kiyoko & TBD",
       "short_name": "Team 16"
     }
   ],
@@ -195,7 +195,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018179Z"
+      "updated_at": "2026-12-17T06:41:26.409441Z"
     },
     {
       "id": "qf_1",
@@ -235,7 +235,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018194Z"
+      "updated_at": "2026-12-17T06:41:26.409465Z"
     },
     {
       "id": "sf_1",
@@ -275,7 +275,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018199Z"
+      "updated_at": "2026-12-17T06:41:26.409469Z"
     },
     {
       "id": "final",
@@ -315,7 +315,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018202Z"
+      "updated_at": "2026-12-17T06:41:26.409473Z"
     },
     {
       "id": "r16_2",
@@ -355,7 +355,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018205Z"
+      "updated_at": "2026-12-17T06:41:26.409477Z"
     },
     {
       "id": "qf_2",
@@ -395,7 +395,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018208Z"
+      "updated_at": "2026-12-17T06:41:26.409481Z"
     },
     {
       "id": "sf_2",
@@ -435,7 +435,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018211Z"
+      "updated_at": "2026-12-17T06:41:26.409485Z"
     },
     {
       "id": "r16_3",
@@ -475,7 +475,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018213Z"
+      "updated_at": "2026-12-17T06:41:26.409493Z"
     },
     {
       "id": "qf_3",
@@ -515,7 +515,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018216Z"
+      "updated_at": "2026-12-17T06:41:26.409497Z"
     },
     {
       "id": "r16_4",
@@ -555,7 +555,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018218Z"
+      "updated_at": "2026-12-17T06:41:26.409503Z"
     },
     {
       "id": "qf_4",
@@ -595,7 +595,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018221Z"
+      "updated_at": "2026-12-17T06:41:26.409506Z"
     },
     {
       "id": "r16_5",
@@ -635,7 +635,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018223Z"
+      "updated_at": "2026-12-17T06:41:26.409509Z"
     },
     {
       "id": "r16_6",
@@ -675,7 +675,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018226Z"
+      "updated_at": "2026-12-17T06:41:26.409511Z"
     },
     {
       "id": "r16_7",
@@ -715,7 +715,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018229Z"
+      "updated_at": "2026-12-17T06:41:26.409513Z"
     },
     {
       "id": "r16_8",
@@ -755,7 +755,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-15T12:03:02.018231Z"
+      "updated_at": "2026-12-17T06:41:26.409516Z"
     }
   ],
   "songs": [

@@ -124,7 +124,13 @@
     if (!card) return;
     card.className = cardCls;
     card.innerHTML = `
-      <div class="champion-star" aria-hidden="true">\u2605</div>
+      <div class="champion-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 10h24v16c0 11-5 18-12 18s-12-7-12-18V10Z" fill="currentColor"/>
+          <path d="M20 15H9v9c0 8 5 12 14 12M44 15h11v9c0 8-5 12-14 12" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M32 44v10M22 56h20" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
       <div class="champion-team">${escapeHtml(teamTitle)}</div>
       <div class="champion-status">${escapeHtml(statusText)}</div>
     `;
@@ -134,6 +140,16 @@
     if (!latestState) return;
     const wrapRect = els.bracketWrap.getBoundingClientRect();
     if (wrapRect.width === 0 || wrapRect.height === 0) return;
+
+    const bracket = currentFormat === "1v1" ? els.bracket1v1 : els.bracket2v2;
+    for (const column of bracket.querySelectorAll(".round-col")) {
+      const heading = column.querySelector(".round-heading");
+      const firstCard = column.querySelector(".match-card, .champion-card");
+      if (!heading || !firstCard) continue;
+      heading.style.transform = "";
+      const gap = firstCard.getBoundingClientRect().top - heading.getBoundingClientRect().bottom;
+      heading.style.transform = `translateY(${Math.max(0, gap - 8)}px)`;
+    }
 
     const cardRect = (id) => {
       const node = document.getElementById(id);

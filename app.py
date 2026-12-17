@@ -1244,9 +1244,28 @@ PANEL = """<!doctype html>
 <style>
 body {
     font-family: sans-serif;
-    max-width: 520px;
+    max-width: 1440px;
     margin: 30px auto;
     padding: 0 12px;
+}
+
+.panel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.panel-grid > section {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+}
+
+.panel-grid h3 { margin: 0 0 12px; }
+
+@media (max-width: 900px) {
+    .panel-grid { grid-template-columns: 1fr; }
 }
 
 label {
@@ -1439,6 +1458,9 @@ small {
 
 <h2>OBS Admin Panel</h2>
 
+<div class="panel-grid">
+<section aria-label="Players">
+<h3>Players</h3>
 <label>Player A</label>
 <select id="a">
 {% for n in names %}
@@ -1467,7 +1489,10 @@ small {
 <button type="button" onclick="syncMatchupsFromSheet(true)" style="width: 100%; background: #4a90e2; color: white; border: none;">↻ Reload matchups from database</button>
 <span id="syncStatus" style="margin-left: 8px; font-size: 12px; color: #666;"></span>
 </div>
+</section>
 
+<section aria-label="Score">
+<h3>Score</h3>
 <label>Score (A / B)</label>
 <div class="row">
 <div class="row sc">
@@ -1485,7 +1510,10 @@ small {
 <button onclick="updateScores()">Update score instantly</button>
 <button onclick="resetScore()">Reset score</button>
 </div>
+</section>
 
+<section aria-label="Song and tournament">
+<h3>Song &amp; Tournament</h3>
 <label>Song</label>
 {% macro rowinner(e) %}
 {% if e.jacket %}<img class="thumb" src="/jacket/{{e.sid}}.png" loading="lazy" alt="">{% else %}<div class="ph">♪</div>{% endif %}
@@ -1529,7 +1557,9 @@ small {
 <div class="row">
 <button onclick="reloadLists()">Reload txt files</button>
             <button onclick="importLists()" style="width: 100%; background: #9c27b0; color: white; border: none;">Import names & songs from txt files</button>
-            <button onclick="resetScores()" style="width: 100%; background: #d32f2f; color: white; border: none;">Reset all scores</button>
+<button onclick="resetScores()" style="width: 100%; background: #d32f2f; color: white; border: none;">Reset all scores</button>
+</div>
+</section>
 </div>
 
 <div id="msg"></div>

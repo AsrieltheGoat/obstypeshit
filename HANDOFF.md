@@ -28,4 +28,5 @@ Flask restarts automatically when Python source changes, with the debugger disab
 - Canvas: `1920x1080`
 - `leaderboard` scene: `Browser` (`http://127.0.0.1:5000/obs`, `1920x1080`), logo group `__unnamed0000` positioned at `(1258, 75)` above `Browser` (below `FINAL` / `CHAMPION` headings).
 - Keep `leaderboard.svg` and `list-of-shows.svg` as visual references.
+- The leaderboard Browser Source is `leaderboard-browser`. Its `/obs` stylesheet (`public/styles/obs.css`) uses violet match frames and unboxed white round titles, with rose-pink scores and connectors for advancement and gold for the champion.
 - The admin stage selector and `/tournament` use the bracket’s English round names: Round of 16 (1v1 only), Quarterfinal, Semifinal, Final. Champion is a result, not a selectable round. Old third-place selections clear on load.
