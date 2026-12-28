@@ -13,7 +13,7 @@
         <div class="brand-mark" id="brandMark">1v1</div>
         <div>
           <h1 class="brand-title">maimai DX Tournament Scoreboard &amp; OBS Control</h1>
-          <p class="brand-sub">16 Players Â· 8 Teams Â· Single Elimination + Song Overlay Controls</p>
+          <p class="brand-sub" id="brandSub"></p>
         </div>
       </div>
 
@@ -21,10 +21,6 @@
         <span id="ssePill" class="pill">
           <span class="dot"></span>
           <span id="ssePillText">Connecting...</span>
-        </span>
-        <span id="syncPill" class="pill">
-          <span class="dot"></span>
-          <span id="syncPillText">Initializing</span>
         </span>
       </div>
     </header>
@@ -44,54 +40,28 @@
         <div class="panel">
           <div class="panel-header">
             <h2 class="panel-title">Data Source: Local Database (data.db)</h2>
-            <div class="mode-switch" role="group" aria-label="Scoreboard data source mode">
-              <button id="modeSheetBtn" type="button" class="mode-btn" hidden>Google Sheet Live Sync</button>
-              <button id="modeManualBtn" type="button" class="mode-btn">Local Organizer &amp; DB</button>
-            </div>
           </div>
 
-          <form id="sheetConfigForm" class="form-row" hidden>
-            <input
-              id="sheetUrlInput"
-              type="url"
-              class="input-dark input-grow"
-              placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=0"
-              aria-label="Google Sheets URL"
-              required
-            />
-            <select id="pollIntervalSelect" class="input-dark" aria-label="Sync interval">
-              <option value="1000">Poll: 1.0s</option>
-              <option value="1500">Poll: 1.5s</option>
-              <option value="2000">Poll: 2.0s</option>
-              <option value="5000">Poll: 5.0s</option>
-            </select>
-            <button type="submit" class="btn btn-primary">Save &amp; Sync</button>
-            <button id="syncNowBtn" type="button" class="btn">Sync Now</button>
-            <a id="openSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="btn">Open Sheet â†—</a>
-          </form>
-
           <div class="meta-line">
-            <span>Last sync: <strong id="lastSyncText">â€”</strong></span>
-            <span>Last data change: <strong id="lastChangeText">â€”</strong></span>
             <span>Tournament status: <strong id="tourneyStatusText">â€”</strong></span>
             <span>Format: <strong id="currentFormatText">—</strong></span>
           </div>
         </div>
 
-        <div class=""panel"">
-          <div class=""panel-header"">
-            <h2 class=""panel-title"">Tournament Format</h2>
-            <div class=""format-switch"" role=""group"" aria-label=""Tournament format selector"">
-              <button id=""format1v1Btn"" type=""button"" class=""mode-btn"" data-format=""1v1"">1v1 (16 Players)</button>
-              <button id=""format2v2Btn"" type=""button"" class=""mode-btn"" data-format=""2v2"">2v2 (8 Teams)</button>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Tournament Format</h2>
+            <div class="format-switch" role="group" aria-label="Tournament format selector">
+              <button id="format1v1Btn" type="button" class="mode-btn" data-format="1v1">1v1 (16 Players)</button>
+              <button id="format2v2Btn" type="button" class="mode-btn" data-format="2v2">2v2 (8 Teams)</button>
             </div>
           </div>
-          <div class=""format-note"" id=""formatNote""></div>
+          <div class="format-note" id="formatNote"></div>
         </div>
 
-        <div class=""panel"">
-          <div class=""panel-header"">
-            <h2 class=""panel-title"">OBS Browser Source &amp; Live Displays</h2>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">OBS Browser Source &amp; Live Displays</h2>
           </div>OBS Browser Source &amp; Live Displays</h2>
           </div>
 
@@ -198,48 +168,48 @@
         </div>
       </div>
 
-      <!--       <!-- 1v1 Bracket Sheet -->
-      <section class=""sheet-card"" id=""sheetCard1v1"" hidden>
-        <div class=""sheet-toolbar"">
-          <div class=""sheet-legend"">
-            <span class=""legend-item""><span class=""swatch swatch-yellow""></span> Editable Inputs (Player Names)</span>
-            <span class=""legend-item""><span class=""swatch swatch-green""></span> Auto-Calculated Winners</span>
+      <!-- 1v1 Bracket -->
+      <section class="sheet-card" id="sheetCard1v1" hidden>
+        <div class="sheet-toolbar">
+          <div class="sheet-legend">
+            <span class="legend-item"><span class="swatch swatch-yellow"></span> Editable Inputs (Player Names)</span>
+            <span class="legend-item"><span class="swatch swatch-green"></span> Auto-Calculated Winners</span>
           </div>
-          <div id=""sheetToolbarActions"" class=""form-row"">
-            <span id=""editModeHint""></span>
-            <button id=""clearScoresBtn"" type=""button"" class=""btn btn-sm btn-danger"">Clear Scores</button>
-            <button id=""resetAllBtn"" type=""button"" class=""btn btn-sm btn-danger"">Reset All</button>
+          <div id="sheetToolbarActions" class="form-row">
+            <span id="editModeHint"></span>
+            <button id="clearScoresBtn" type="button" class="btn btn-sm btn-danger">Clear Scores</button>
+            <button id="resetAllBtn" type="button" class="btn btn-sm btn-danger">Reset All</button>
           </div>
         </div>
 
-        <div class=""sheet-scroll"">
-          <div class=""sheet-title-row"">
+        <div class="sheet-scroll">
+          <div class="sheet-title-row">
             <input
-              id=""tournamentTitleInput""
-              type=""text""
-              class=""sheet-title-input""
-              value=""SCORE BOARD""
-              aria-label=""Tournament title""
+              id="tournamentTitleInput"
+              type="text"
+              class="sheet-title-input"
+              value="SCORE BOARD"
+              aria-label="Tournament title"
             />
           </div>
-          <p class=""sheet-note"" id=""sheetNote1v1"">
+          <p class="sheet-note" id="sheetNote1v1">
             Yellow cells are inputs: enter 16 individual player names. Winners fill in automatically as Round of 16 → Quarterfinal → Semifinal → Final. 4 songs per match; winner = highest total song score.
           </p>
 
-          <table class=""sheet-table sheet-table-1v1"">
+          <table class="sheet-table sheet-table-1v1">
             <colgroup>
-              <col class=""col-a"" />
-              <col class=""col-b"" />
-              <col class=""col-c"" />
-              <col class=""col-d"" />
-              <col class=""col-e"" />
-              <col class=""col-f"" />
-              <col class=""col-g"" />
-              <col class=""col-h"" />
+              <col class="col-a" />
+              <col class="col-b" />
+              <col class="col-c" />
+              <col class="col-d" />
+              <col class="col-e" />
+              <col class="col-f" />
+              <col class="col-g" />
+              <col class="col-h" />
             </colgroup>
             <thead>
               <tr>
-                <th colspan=""2"">Round of 16 — Players</th>
+                <th colspan="2">Round of 16 — Players</th>
                 <th>Quarterfinal Winners</th>
                 <th>Score</th>
                 <th>Semifinal Winners</th>
@@ -248,61 +218,61 @@
                 <th>Champion</th>
               </tr>
             </thead>
-            <tbody id=""sheetBody""></tbody>
+            <tbody id="sheetBody"></tbody>
           </table>
         </div>
       </section>
 
       <!-- 2v2 Bracket Sheet -->
-      <section class=""sheet-card"" id=""sheetCard2v2"" hidden>
-        <div class=""sheet-toolbar"">
-          <div class=""sheet-legend"">
-            <span class=""legend-item""><span class=""swatch swatch-yellow""></span> Editable Inputs (Player Names, Scores)</span>
-            <span class=""legend-item""><span class=""swatch swatch-green""></span> Auto-Calculated (Team Names, Winners, Champion)</span>
+      <section class="sheet-card" id="sheetCard2v2" hidden>
+        <div class="sheet-toolbar">
+          <div class="sheet-legend">
+            <span class="legend-item"><span class="swatch swatch-yellow"></span> Editable Inputs (Player Names, Scores)</span>
+            <span class="legend-item"><span class="swatch swatch-green"></span> Auto-Calculated (Team Names, Winners, Champion)</span>
           </div>
-          <div id=""sheetToolbarActions2v2"" class=""form-row"">
-            <span id=""editModeHint2v2""></span>
-            <button id=""clearScoresBtn2v2"" type=""button"" class=""btn btn-sm btn-danger"">Clear Scores</button>
-            <button id=""resetAllBtn2v2"" type=""button"" class=""btn btn-sm btn-danger"">Reset All</button>
+          <div id="sheetToolbarActions2v2" class="form-row">
+            <span id="editModeHint2v2"></span>
+            <button id="clearScoresBtn2v2" type="button" class="btn btn-sm btn-danger">Clear Scores</button>
+            <button id="resetAllBtn2v2" type="button" class="btn btn-sm btn-danger">Reset All</button>
           </div>
         </div>
-        <div class=""sheet-scroll"">
-          <div class=""sheet-title-row"">
+        <div class="sheet-scroll">
+          <div class="sheet-title-row">
             <input
-              id=""tournamentTitleInput2v2""
-              type=""text""
-              class=""sheet-title-input""
-              value=""SCORE BOARD""
-              aria-label=""Tournament title""
+              id="tournamentTitleInput2v2"
+              type="text"
+              class="sheet-title-input"
+              value="SCORE BOARD"
+              aria-label="Tournament title"
             />
           </div>
-          <p class=""sheet-note"" id=""sheetNote2v2"">
+          <p class="sheet-note" id="sheetNote2v2">
             Yellow cells are inputs: enter 8 team names (2 players each). Winners fill in automatically as Quarterfinal → Semifinal → Final. 4 songs per match; winner = highest total song score.
           </p>
-          <table class=""sheet-table sheet-table-2v2"">
+          <table class="sheet-table sheet-table-2v2">
             <colgroup>
-              <col class=""col-a"" />
-              <col class=""col-b"" />
-              <col class=""col-c"" />
-              <col class=""col-d"" />
-              <col class=""col-e"" />
-              <col class=""col-f"" />
-              <col class=""col-g"" />
-              <col class=""col-h"" />
+              <col class="col-a" />
+              <col class="col-b" />
+              <col class="col-c" />
+              <col class="col-d" />
+              <col class="col-e" />
+              <col class="col-f" />
+              <col class="col-g" />
+              <col class="col-h" />
             </colgroup>
             <thead>
               <tr>
-                <th colspan=""2"">Players</th>
-                <th colspan=""2"">Teams (QF)</th>
+                <th colspan="2">Players</th>
+                <th colspan="2">Teams (QF)</th>
                 <th>Score</th>
-                <th colspan=""2"">QF Winners</th>
+                <th colspan="2">QF Winners</th>
                 <th>Score</th>
-                <th colspan=""2"">SF Winners</th>
+                <th colspan="2">SF Winners</th>
                 <th>Score</th>
-                <th colspan=""2"">Champion</th>
+                <th colspan="2">Champion</th>
               </tr>
             </thead>
-            <tbody id=""sheetBody2v2""></tbody>
+            <tbody id="sheetBody2v2"></tbody>
           </table>
         </div>
       </section><section class="panel">
@@ -325,6 +295,7 @@
               <option value="qf_4">Quarterfinal 4</option>
               <option value="sf_1">Semifinal 1</option>
               <option value="sf_2">Semifinal 2</option>
+              <option value="third">Third place</option>
               <option value="final">Final</option>
             </select>
             <button id="saveSongsBtn" type="button" class="btn btn-primary btn-sm">Save Song Breakdown</button>
@@ -489,38 +460,6 @@
           <div class="song-field-group" style="margin-top: 16px;">
             <button id="reloadAllBtn" class="btn btn-primary">Reload All Files &amp; Reset State</button>
             <button id="bumpVersionBtn" class="btn">Force Overlay Reload (Bump Version)</button>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <h2 class="panel-title">Google Sheets Sync Settings</h2>
-          </div>
-          
-          <form id="settingsSheetConfigForm" class="form-row" style="flex-direction: column; align-items: stretch;">
-            <input
-              id="settingsSheetUrlInput"
-              type="url"
-              class="input-dark"
-              placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=0"
-              aria-label="Google Sheets URL"
-            />
-            <select id="settingsPollIntervalSelect" class="input-dark" aria-label="Sync interval">
-              <option value="1000">Poll: 1.0s</option>
-              <option value="1500" selected>Poll: 1.5s</option>
-              <option value="2000">Poll: 2.0s</option>
-              <option value="5000">Poll: 5.0s</option>
-            </select>
-            <div style="display: flex; gap: 8px; margin-top: 8px;">
-              <button type="submit" class="btn btn-primary">Save Sheet Config</button>
-              <button id="settingsSyncNowBtn" type="button" class="btn">Sync Now</button>
-            </div>
-          </form>
-
-          <div class="meta-line" style="margin-top: 12px;">
-            <span>Sync Mode: <strong id="settingsSyncMode">â€”</strong></span>
-            <span>Last Sync: <strong id="settingsLastSync">â€”</strong></span>
-            <span>Status: <strong id="settingsSyncStatus">â€”</strong></span>
           </div>
         </div>
       </div>

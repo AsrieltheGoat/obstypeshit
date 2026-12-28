@@ -21,17 +21,6 @@
   const els = {
     ssePill: document.getElementById('ssePill'),
     ssePillText: document.getElementById('ssePillText'),
-    syncPill: document.getElementById('syncPill'),
-    syncPillText: document.getElementById('syncPillText'),
-    modeSheetBtn: document.getElementById('modeSheetBtn'),
-    modeManualBtn: document.getElementById('modeManualBtn'),
-    sheetConfigForm: document.getElementById('sheetConfigForm'),
-    sheetUrlInput: document.getElementById('sheetUrlInput'),
-    pollIntervalSelect: document.getElementById('pollIntervalSelect'),
-    syncNowBtn: document.getElementById('syncNowBtn'),
-    openSheetLink: document.getElementById('openSheetLink'),
-    lastSyncText: document.getElementById('lastSyncText'),
-    lastChangeText: document.getElementById('lastChangeText'),
     tourneyStatusText: document.getElementById('tourneyStatusText'),
     currentFormatText: document.getElementById('currentFormatText'),
     format1v1Btn: document.getElementById('format1v1Btn'),
@@ -39,6 +28,7 @@
     formatNote: document.getElementById('formatNote'),
     brandMark: document.getElementById('brandMark'),
     brandSub: document.getElementById('brandSub'),
+    songWrap: document.getElementById('songWrap'),
     alertStack: document.getElementById('alertStack'),
     tournamentTitleInput: document.getElementById('tournamentTitleInput'),
     tournamentTitleInput2v2: document.getElementById('tournamentTitleInput2v2'),
@@ -77,13 +67,6 @@
     overlayTournament: document.getElementById('overlayTournament'),
     overlayUpdateAll: document.getElementById('overlayUpdateAll'),
     reloadLists: document.getElementById('reloadLists'),
-    settingsSheetConfigForm: document.getElementById('settingsSheetConfigForm'),
-    settingsSheetUrlInput: document.getElementById('settingsSheetUrlInput'),
-    settingsPollIntervalSelect: document.getElementById('settingsPollIntervalSelect'),
-    settingsSyncNowBtn: document.getElementById('settingsSyncNowBtn'),
-    settingsSyncMode: document.getElementById('settingsSyncMode'),
-    settingsLastSync: document.getElementById('settingsLastSync'),
-    settingsSyncStatus: document.getElementById('settingsSyncStatus'),
     reloadAllBtn: document.getElementById('reloadAllBtn'),
     bumpVersionBtn: document.getElementById('bumpVersionBtn'),
     previewSongName: document.getElementById('previewSongName'),
@@ -150,7 +133,6 @@
     if (currentFormat === '1v1') return;
     try {
       const updated = await apiPost('/api/tournament/update', { format: '1v1' });
-      setFormat('1v1');
       renderAll(updated);
       showToast('Switched to 1v1 format — players kept');
     } catch (err) {
@@ -162,7 +144,6 @@
     if (currentFormat === '2v2') return;
     try {
       const updated = await apiPost('/api/tournament/update', { format: '2v2' });
-      setFormat('2v2');
       renderAll(updated);
       showToast('Switched to 2v2 format — players kept');
     } catch (err) {
@@ -180,13 +161,6 @@
     }, 2400);
   }
 
-  function formatTime(iso) {
-    if (!iso) return '\u2014';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '\u2014';
-    return d.toLocaleTimeString();
-  }
-
   async function apiPost(url, body) {
     const resp = await fetch(url, {
       method: 'POST',
@@ -201,34 +175,8 @@
   }
   // ======================= Render: Bracket (leaderboard) =======================
   function renderTopStatus(state) {
-    const ss = state.syncStatus || {};
     els.ssePill.className = "pill " + (sseConnected ? "live" : "error");
     els.ssePillText.textContent = sseConnected ? "Real-Time Stream: Connected" : "Real-Time Stream: Reconnecting";
-
-    if (ss.mode === "sheet") {
-      if (ss.status === "error") {
-        els.syncPill.className = "pill error";
-        els.syncPillText.textContent = "Google Sheet: Error";
-      } else {
-        els.syncPill.className = "pill live";
-        els.syncPillText.textContent = "Google Sheet: Live Sync";
-      }
-    } else {
-      els.syncPill.className = "pill manual";
-      els.syncPillText.textContent = "Local Organizer Mode";
-    }
-
-    els.modeSheetBtn.classList.toggle("active", ss.mode === "sheet");
-    els.modeManualBtn.classList.toggle("active", ss.mode === "manual");
-
-    if (document.activeElement !== els.sheetUrlInput) {
-      els.sheetUrlInput.value = ss.sheet_url || "";
-    }
-    els.pollIntervalSelect.value = String(ss.poll_interval_ms || 1500);
-    els.openSheetLink.href = ss.sheet_url || "#";
-
-    els.lastSyncText.textContent = formatTime(ss.lastSyncAt);
-    els.lastChangeText.textContent = formatTime(ss.lastChangedAt);
 
     const statusLabel = {
       pending: "Pending",
@@ -237,38 +185,16 @@
     }[state.tournament?.status] || state.tournament?.status || "—";
     els.tourneyStatusText.textContent = statusLabel;
 
-    const isManual = ss.mode === "manual";
-    els.editModeHint.textContent = isManual
-      ? "Editing enabled directly in yellow cells"
-      : "Read-only mirror from Google Sheet (switch to Local Organizer Edit to type here)";
-    els.clearScoresBtn.disabled = !isManual;
-    els.resetAllBtn.disabled = !isManual;
-    els.applySongSumBtn.disabled = !isManual;
-
-    if (els.settingsSyncMode) els.settingsSyncMode.textContent = ss.mode === "sheet" ? "Sheet Live Sync" : "Local Manual";
-    if (els.settingsLastSync) els.settingsLastSync.textContent = formatTime(ss.lastSyncAt);
-    if (els.settingsSyncStatus) els.settingsSyncStatus.textContent = ss.status || (ss.mode === "manual" ? "manual" : "connecting");
+    els.editModeHint.textContent = "Edit scores and names in yellow cells";
   }
   function renderAlerts(state) {
     const items = [];
-    const ss = state.syncStatus || {};
-
-    if (ss.mode === "sheet" && ss.lastError) {
-      items.push({ type: "error", text: "Google Sheet sync error: " + ss.lastError });
-    }
-
-    if (Array.isArray(ss.warnings)) {
-      for (const w of ss.warnings) {
-        items.push({ type: "warn", text: "Sheet cell warning — " + w });
-      }
-    }
-
     for (const m of state.matches || []) {
       if (m.stale_notice_a) {
-        items.push({ type: "warn", text: m.stale_notice_a, matchId: m.id, side: "a", canConfirm: ss.mode === "sheet" && m.stale_a });
+        items.push({ type: "warn", text: m.stale_notice_a, matchId: m.id, side: "a" });
       }
       if (m.stale_notice_b) {
-        items.push({ type: "warn", text: m.stale_notice_b, matchId: m.id, side: "b", canConfirm: ss.mode === "sheet" && m.stale_b });
+        items.push({ type: "warn", text: m.stale_notice_b, matchId: m.id, side: "b" });
       }
     }
 
@@ -276,7 +202,6 @@
       .map((item, idx) => {
         const actionBtn = item.matchId
           ? "<div class=\"form-row\">" +
-            (item.canConfirm ? "<button type=\"button\" class=\"btn btn-sm\" data-confirm-stale=\"" + item.matchId + ":" + item.side + "\">Accept Current Participant</button>" : "") +
             "<button type=\"button\" class=\"btn btn-sm\" data-dismiss-stale=\"" + item.matchId + ":" + item.side + "\">Dismiss</button>" +
             "</div>" : "";
         return "<div class=\"alert " + (item.type === "error" ? "alert-error" : "alert-warn") + "\" data-alert-idx=\"" + idx + "\">" +
@@ -318,13 +243,12 @@
     var placeholder = opts.placeholder || "";
     var isScore = opts.isScore || false;
     var isStale = opts.isStale || false;
-    var isManual = opts.isManual || false;
 
-    var cls = ["cell-yellow", isManual ? "" : "is-readonly", isStale ? "is-stale" : ""].filter(Boolean).join(" ");
+    var cls = ["cell-yellow", isStale ? "is-stale" : ""].filter(Boolean).join(" ");
     var attrs = ["data-kind=\"" + kind + "\"", teamId ? "data-team-id=\"" + teamId + "\"" : "", slot ? "data-slot=\"" + slot + "\"" : "", matchId ? "data-match-id=\"" + matchId + "\"" : "", side ? "data-side=\"" + side + "\"" : ""].filter(Boolean).join(" ");
 
     return "<td class=\"" + cls + "\" " + (rowspan > 1 ? "rowspan=\"" + rowspan + "\"" : "") + ">" +
-      "<input type=\"text\" class=\"cell-input " + (isScore ? "cell-input-score" : "") + "\" value=\"" + escapeHtml(value) + "\" placeholder=\"" + escapeHtml(placeholder) + "\" " + (isManual ? "" : "readonly") + " " + attrs + " />" +
+      "<input type=\"text\" class=\"cell-input " + (isScore ? "cell-input-score" : "") + "\" value=\"" + escapeHtml(value) + "\" placeholder=\"" + escapeHtml(placeholder) + "\" " + attrs + " />" +
       "<span class=\"cell-inline-error\" aria-live=\"polite\"></span>" +
     "</td>";
   }
@@ -338,7 +262,7 @@
       return;
     }
 
-    if (active && els.sheetBody.contains(active) && active.tagName === "INPUT") {
+    if (active && els.sheetBody2v2.contains(active) && active.tagName === "INPUT") {
       updateCalculatedCellsOnly(state);
       return;
     }
@@ -350,7 +274,6 @@
       els.tournamentTitleInput2v2.value = state.tournament?.name || "SCORE BOARD";
     }
 
-    const isManual = (state.syncStatus && state.syncStatus.mode) === "manual";
     const qf1 = getMatchById(state, "qf_1");
     const qf2 = getMatchById(state, "qf_2");
     const qf3 = getMatchById(state, "qf_3");
@@ -409,7 +332,6 @@
         slot: "1",
         value: team.player_1_name,
         placeholder: "Player " + (teamIdx * 2 + 1),
-        isManual
       });
 
       html +=
@@ -426,7 +348,6 @@
         value: qfScore === null ? "" : String(qfScore),
         placeholder: "—",
         isScore: true,
-        isManual
       });
 
       if (teamIdx % 2 === 0) {
@@ -450,7 +371,6 @@
           placeholder: "—",
           isScore: true,
           isStale: sfStale,
-          isManual
         });
       }
 
@@ -475,7 +395,6 @@
           placeholder: "—",
           isScore: true,
           isStale: finStale,
-          isManual
         });
       }
 
@@ -496,7 +415,6 @@
         slot: "2",
         value: team.player_2_name,
         placeholder: "Player " + (teamIdx * 2 + 2),
-        isManual
       });
       html += "</tr>";
     }
@@ -526,10 +444,10 @@
   // ======================= Render: 1v1 Bracket Table =======================
   function playerLabel(state, playerId) {
     if (!playerId) return "TBD";
-    const players = state.players || [];
+    const players = state.teams || [];
     const p = players.find((pl) => pl.id === playerId) || null;
     if (!p) return "TBD";
-    return p.display_name || p.name || "Player " + (p.seed || playerId);
+    return p.player_1_name || "Player " + (p.seed || playerId);
   }
 
   function renderSheetTable1v1(state) {
@@ -550,7 +468,6 @@
       els.tournamentTitleInput.value = state.tournament?.name || "SCORE BOARD";
     }
 
-    const isManual = (state.syncStatus && state.syncStatus.mode) === "manual";
     const matches = state.matches || [];
     const getMatch = (id) => matches.find((m) => m.id === id) || null;
 
@@ -597,7 +514,6 @@
         side: "a",
         value: pA ? playerLabel(state, pA) : "",
         placeholder: "Player " + (i * 2 + 1),
-        isManual,
       });
       html += yellowInputCell({
         kind: "player",
@@ -607,7 +523,6 @@
         side: "b",
         value: pB ? playerLabel(state, pB) : "",
         placeholder: "Player " + (i * 2 + 2),
-        isManual,
       });
 
       if (i % 2 === 0) {
@@ -631,7 +546,6 @@
           placeholder: "—",
           isScore: true,
           isStale: qfStale,
-          isManual,
         });
       }
 
@@ -656,7 +570,6 @@
           placeholder: "—",
           isScore: true,
           isStale: sfStale,
-          isManual,
         });
       }
 
@@ -691,6 +604,7 @@
   // ======================= Render: All =======================
   function renderAll(state) {
     currentState = state;
+    setFormat(state.format);
     renderTopStatus(state);
     renderAlerts(state);
     renderSheetTable(state);
@@ -845,83 +759,33 @@
     ];
 
     els.spotlightGrid.innerHTML = songs
-      .map((song, idx) => "
-        <div class=\"song-box\" data-song-idx=\"" + idx + "\">
-          <div class=\"song-box-title\">Track #" + (idx + 1) + "</div>
+      .map((song, idx) => `
+        <div class=\"song-box\" data-song-idx=\"${idx}\">
+          <div class=\"song-box-title\">Track #${(idx + 1)}</div>
           <div>
             <label class=\"field-label\">Song Title</label>
-            <input type=\"text\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"title\" value=\"" + escapeHtml(song.title || "Song #" + (idx + 1)) + "\" />
+            <input type=\"text\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"title\" value=\"${escapeHtml(song.title || "Song #" + (idx + 1))}\" />
           </div>
           <div>
             <label class=\"field-label\">Jacket Image URL (optional)</label>
-            <input type=\"url\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"jacket_url\" placeholder=\"https://...\" value=\"" + escapeHtml(song.jacket_url || "") + "\" />
+            <input type=\"url\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"jacket_url\" placeholder=\"https://...\" value=\"${escapeHtml(song.jacket_url || "")}\" />
           </div>
           <div class=\"song-scores\">
             <div>
-              <label class=\"field-label\">" + escapeHtml(labelA) + " Score</label>
-              <input type=\"text\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"score_a\" placeholder=\"0\" value=\"" + (song.score_a === null || song.score_a === undefined ? "" : escapeHtml(String(song.score_a))) + "\" />
+              <label class=\"field-label\">${escapeHtml(labelA)} Score</label>
+              <input type=\"text\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"score_a\" placeholder=\"0\" value=\"${(song.score_a === null || song.score_a === undefined ? "" : escapeHtml(String(song.score_a)))}\" />
             </div>
             <div>
-              <label class=\"field-label\">" + escapeHtml(labelB) + " Score</label>
-              <input type=\"text\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"score_b\" placeholder=\"0\" value=\"" + (song.score_b === null || song.score_b === undefined ? "" : escapeHtml(String(song.score_b))) + "\" />
+              <label class=\"field-label\">${escapeHtml(labelB)} Score</label>
+              <input type=\"text\" class=\"input-dark\" style=\"width:100%;\" data-song-field=\"score_b\" placeholder=\"0\" value=\"${(song.score_b === null || song.score_b === undefined ? "" : escapeHtml(String(song.score_b)))}\" />
             </div>
           </div>
         </div>
-      ")
+      `)
       .join("");
   }
 
   // ======================= Event listeners: Bracket =======================
-  els.modeSheetBtn.addEventListener("click", async () => {
-    try {
-      const updated = await apiPost("/api/sync/config", { mode: "sheet", syncNow: true });
-      renderAll(updated);
-      showToast("Switched to Google Sheet Live Sync");
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  els.modeManualBtn.addEventListener("click", async () => {
-    try {
-      const updated = await apiPost("/api/sync/config", { mode: "manual" });
-      renderAll(updated);
-      showToast("Switched to Local Organizer Edit Mode");
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  els.sheetConfigForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      const updated = await apiPost("/api/sync/config", {
-        mode: "sheet",
-        sheet_url: els.sheetUrlInput.value,
-        poll_interval_ms: Number(els.pollIntervalSelect.value),
-        syncNow: true
-      });
-      renderAll(updated);
-      showToast("Google Sheet settings saved & synced");
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  els.syncNowBtn.addEventListener("click", async () => {
-    try {
-      const updated = await apiPost("/api/sync/config", { mode: "sheet", syncNow: true });
-      renderAll(updated);
-      if (updated.syncResult && !updated.syncResult.ok) {
-        showToast(updated.syncResult.error);
-      } else {
-        showToast("Synced from Google Sheet");
-      }
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
   els.tournamentTitleInput.addEventListener("change", async () => {
     try {
       const updated = await apiPost("/api/tournament/update", {
@@ -946,17 +810,9 @@
     }
   });
 
-  els.sheetBody.addEventListener("click", async (e) => {
+  document.getElementById("tabpanel-bracket").addEventListener("change", async (e) => {
     const input = e.target.closest("input.cell-input");
     if (!input) return;
-    if (input.hasAttribute("readonly")) {
-      showToast("Currently in Google Sheet Live Sync. Click \"Local Organizer Edit\" above to edit cells directly.");
-    }
-  });
-
-  els.sheetBody.addEventListener("change", async (e) => {
-    const input = e.target.closest("input.cell-input");
-    if (!input || input.hasAttribute("readonly")) return;
 
     const td = input.closest("td");
     const errSpan = td.querySelector(".cell-inline-error");
@@ -992,19 +848,16 @@
   });
 
   els.alertStack.addEventListener("click", async (e) => {
-    const confirmBtn = e.target.closest("[data-confirm-stale]");
     const dismissBtn = e.target.closest("[data-dismiss-stale]");
-    const target = confirmBtn || dismissBtn;
-    if (!target) return;
+    if (!dismissBtn) return;
 
-    const val = confirmBtn ? confirmBtn.dataset.confirmStale : dismissBtn.dataset.dismissStale;
+    const val = dismissBtn.dataset.dismissStale;
     const [matchId, side] = val.split(":");
     try {
       const updated = await apiPost("/api/tournament/update", {
         clearNotice: {
           matchId,
           side,
-          confirmCurrent: Boolean(confirmBtn)
         }
       });
       renderAll(updated);
@@ -1161,32 +1014,6 @@
   });
 
   // ======================= Event listeners: Settings =======================
-  els.settingsSheetConfigForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      const updated = await apiPost("/api/sync/config", {
-        mode: "sheet",
-        sheet_url: els.settingsSheetUrlInput.value,
-        poll_interval_ms: Number(els.settingsPollIntervalSelect.value),
-        syncNow: true
-      });
-      renderAll(updated);
-      showToast("Sheet settings saved");
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  els.settingsSyncNowBtn.addEventListener("click", async () => {
-    try {
-      const updated = await apiPost("/api/sync/config", { mode: "sheet", syncNow: true });
-      renderAll(updated);
-      showToast("Synced from Google Sheet");
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
   els.reloadAllBtn.addEventListener("click", async () => {
     try {
       await apiPost("/api/reload");

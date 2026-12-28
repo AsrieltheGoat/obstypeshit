@@ -95,11 +95,6 @@ def save_state() -> None:
 # TOURNAMENT BRACKET LOGIC (from leaderboard engine.py)
 # ============================================================
 
-DEFAULT_SHEET_URL = (
-    'https://docs.google.com/spreadsheets/d/'
-    '17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8/edit?gid=0#gid=0'
-)
-
 PLAYER_COUNT = 16
 
 MATCH_DEFINITIONS = [
@@ -203,20 +198,13 @@ def create_default_tournament_state() -> dict[str, Any]:
             'created_at': now,
             'updated_at': now,
         },
-        'sync': {
-            'mode': 'sheet',
-            'sheet_url': DEFAULT_SHEET_URL,
-            'spreadsheet_id': '17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8',
-            'gid': '0',
-            'poll_interval_ms': 1500,
-        },
         'players': create_initial_players(),
         'matches': create_initial_matches(),
     }
     return recalculate_tournament(state)
 
 
-def parse_score_input(raw: Any, *, from_sheet: bool = False) -> dict[str, Any]:
+def parse_score_input(raw: Any) -> dict[str, Any]:
     if raw is None:
         return {'valid': True, 'value': None}
     if isinstance(raw, bool):
@@ -237,10 +225,6 @@ def parse_score_input(raw: Any, *, from_sheet: bool = False) -> dict[str, Any]:
     norm = re.sub(r'\s+', '', s)
     if re.fullmatch(r'\d{1,3}(,\d{3})+(\.\d+)?', norm):
         norm = norm.replace(',', '')
-    elif from_sheet and re.fullmatch(r'\d{1,3}(\.\d{3})+(,\d+)?', norm):
-        norm = norm.replace('.', '').replace(',', '.')
-    elif from_sheet and re.fullmatch(r'\d+,\d+', norm):
-        norm = norm.replace(',', '.')
 
     if not re.fullmatch(r'\d+(\.\d+)?', norm):
         return {'valid': False, 'error': f'Invalid score "{s}". Enter a non-negative number.'}
@@ -395,148 +379,6 @@ def recalculate_tournament(input_state: dict[str, Any], *, clear_stale_scores: b
     state['bracket']['updated_at'] = now
     return state
 
-
-# GOOGLE SHEETS SYNC (from leaderboard sheets_sync.py)
-# ============================================================
-
-def parse_sheet_url(raw: str | None) -> dict[str, str] | None:
-    if not raw or not isinstance(raw, str):
-        return None
-    trimmed = raw.strip()
-    m = re.search(r'/spreadsheets/d/([a-zA-Z0-9-_]+)', trimmed)
-    sheet_id = m.group(1) if m else (trimmed if re.fullmatch(r'[a-zA-Z0-9-_]{20,}', trimmed) else None)
-    if not sheet_id:
-        return None
-    gid_match = re.search(r'[?&#]gid=([0-9]+)', trimmed)
-    gid = gid_match.group(1) if gid_match else '0'
-    return {
-        'spreadsheet_id': sheet_id,
-        'gid': gid,
-        'normalized_url': f'https://docs.google.com/spreadsheets/d/{sheet_id}/edit?gid={gid}#gid={gid}',
-    }
-
-
-def build_csv_export_url(spreadsheet_id: str, gid: str = '0') -> str:
-    import time
-    from urllib.parse import quote
-    cb = int(time.time() * 1000)
-    return (
-        f'https://docs.google.com/spreadsheets/d/{quote(spreadsheet_id)}/'
-        f'export?format=csv&gid={quote(gid)}&_cb={cb}'
-    )
-
-
-def _get_cell(rows: list[list[str]], row_1based: int, col_0based: int) -> str:
-    if row_1based - 1 >= len(rows):
-        return ''
-    row = rows[row_1based - 1]
-    return str(row[col_0based]) if col_0based < len(row) else ''
-
-
-def extract_inputs_from_csv(csv_text: str) -> dict[str, Any]:
-    import csv
-    import io
-    clean = csv_text.lstrip('\ufeff')
-    rows = list(csv.reader(io.StringIO(clean)))
-    if len(rows) < 4:
-        raise ValueError(f'Unexpected sheet structure: expected at least 4 rows, found {len(rows)}.')
-
-    title = sanitize_player_name(_get_cell(rows, 1, 0)) or 'SCORE BOARD'
-    players = [
-        {
-            'id': f'player_{i + 1}',
-            'name': sanitize_player_name(_get_cell(rows, 4 + i, 0)),
-        }
-        for i in range(PLAYER_COUNT)
-    ]
-
-    warnings: list[str] = []
-
-    def cell_score(row_num: int, col_idx: int, label: str) -> dict[str, Any]:
-        parsed = parse_score_input(_get_cell(rows, row_num, col_idx), from_sheet=True)
-        if not parsed['valid']:
-            warnings.append(f"{label} (row {row_num}): {parsed['error']}")
-            return {'value': None, 'error': parsed['error']}
-        return {'value': parsed['value'], 'error': None}
-
-    scores = {
-        'r16_1': {'a': cell_score(4, 2, 'R16_1 Player 1'), 'b': cell_score(4, 4, 'R16_1 Player 2')},
-        'r16_2': {'a': cell_score(4, 6, 'R16_2 Player 1'), 'b': cell_score(4, 8, 'R16_2 Player 2')},
-        'r16_3': {'a': cell_score(4, 10, 'R16_3 Player 1'), 'b': cell_score(4, 12, 'R16_3 Player 2')},
-        'r16_4': {'a': cell_score(4, 14, 'R16_4 Player 1'), 'b': cell_score(4, 16, 'R16_4 Player 2')},
-        'r16_5': {'a': cell_score(5, 2, 'R16_5 Player 1'), 'b': cell_score(5, 4, 'R16_5 Player 2')},
-        'r16_6': {'a': cell_score(5, 6, 'R16_6 Player 1'), 'b': cell_score(5, 8, 'R16_6 Player 2')},
-        'r16_7': {'a': cell_score(5, 10, 'R16_7 Player 1'), 'b': cell_score(5, 12, 'R16_7 Player 2')},
-        'r16_8': {'a': cell_score(5, 14, 'R16_8 Player 1'), 'b': cell_score(5, 16, 'R16_8 Player 2')},
-        'qf_1': {'a': cell_score(6, 2, 'QF1 Side A'), 'b': cell_score(6, 4, 'QF1 Side B')},
-        'qf_2': {'a': cell_score(6, 6, 'QF2 Side A'), 'b': cell_score(6, 8, 'QF2 Side B')},
-        'qf_3': {'a': cell_score(6, 10, 'QF3 Side A'), 'b': cell_score(6, 12, 'QF3 Side B')},
-        'qf_4': {'a': cell_score(6, 14, 'QF4 Side A'), 'b': cell_score(6, 16, 'QF4 Side B')},
-        'sf_1': {'a': cell_score(7, 2, 'SF1 Side A'), 'b': cell_score(7, 4, 'SF1 Side B')},
-        'sf_2': {'a': cell_score(7, 6, 'SF2 Side A'), 'b': cell_score(7, 8, 'SF2 Side B')},
-        'final': {'a': cell_score(7, 10, 'Final Side A'), 'b': cell_score(7, 12, 'Final Side B')},
-    }
-    return {'title': title, 'players': players, 'scores': scores, 'warnings': warnings}
-
-
-def _apply_downstream_scores(
-    prev_state: dict[str, Any],
-    cur_state: dict[str, Any],
-    match_id: str,
-    incoming: dict[str, Any],
-    resolved_a: str | None,
-    resolved_b: str | None,
-) -> None:
-    prev_m = next(m for m in prev_state['matches'] if m['id'] == match_id)
-    m = next(m for m in cur_state['matches'] if m['id'] == match_id)
-
-    for side, cur_player in (('a', resolved_a), ('b', resolved_b)):
-        val = incoming[side]['value']
-        score_k = f'score_{side}'
-        owner_k = f'owner_{side}_player_id'
-        if val != prev_m[score_k]:
-            m[score_k] = val
-            m[owner_k] = cur_player
-        else:
-            m[score_k] = val
-            if val is not None and not prev_m[owner_k] and cur_player:
-                m[owner_k] = cur_player
-
-
-def apply_sheet_inputs_to_state(current_state: dict[str, Any], extracted: dict[str, Any]) -> dict[str, Any]:
-    nxt = copy.deepcopy(current_state)
-    nxt['bracket']['name'] = extracted['title']
-
-    for i in range(PLAYER_COUNT):
-        nxt['players'][i]['name'] = extracted['players'][i]['name']
-
-    for m in nxt['matches']:
-        if m['round'] == 'round_of_16':
-            inc = extracted['scores'][m['id']]
-            m['score_a'] = inc['a']['value']
-            m['score_b'] = inc['b']['value']
-
-    after_r16 = recalculate_tournament(nxt, clear_stale_scores=False)
-    r16_winner = lambda mid: next((m['winner_player_id'] for m in after_r16['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
-
-    _apply_downstream_scores(current_state, after_r16, 'qf_1', extracted['scores']['qf_1'], r16_winner('r16_1'), r16_winner('r16_2'))
-    _apply_downstream_scores(current_state, after_r16, 'qf_2', extracted['scores']['qf_2'], r16_winner('r16_3'), r16_winner('r16_4'))
-    _apply_downstream_scores(current_state, after_r16, 'qf_3', extracted['scores']['qf_3'], r16_winner('r16_5'), r16_winner('r16_6'))
-    _apply_downstream_scores(current_state, after_r16, 'qf_4', extracted['scores']['qf_4'], r16_winner('r16_7'), r16_winner('r16_8'))
-
-    after_qf = recalculate_tournament(after_r16, clear_stale_scores=False)
-    qf_winner = lambda mid: next((m['winner_player_id'] for m in after_qf['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
-
-    _apply_downstream_scores(current_state, after_qf, 'sf_1', extracted['scores']['sf_1'], qf_winner('qf_1'), qf_winner('qf_2'))
-    _apply_downstream_scores(current_state, after_qf, 'sf_2', extracted['scores']['sf_2'], qf_winner('qf_3'), qf_winner('qf_4'))
-
-    after_sf = recalculate_tournament(after_qf, clear_stale_scores=False)
-    sf_winner = lambda mid: next((m['winner_player_id'] for m in after_sf['matches'] if m['id'] == mid and m['status'] == 'complete'), None)
-
-    _apply_downstream_scores(current_state, after_sf, 'final', extracted['scores']['final'], sf_winner('sf_1'), sf_winner('sf_2'))
-    return recalculate_tournament(after_sf, clear_stale_scores=False)
-
-
 def get_state_signature(state: dict[str, Any]) -> str:
     return json.dumps({
         'name': state['bracket']['name'],
@@ -579,7 +421,6 @@ def load_tournament_state() -> dict[str, Any]:
             **base,
             **parsed,
             'bracket': {**base['bracket'], **(parsed.get('bracket') or {})},
-            'sync': {**base['sync'], **(parsed.get('sync') or {})},
             'players': parsed['players'] if isinstance(parsed.get('players'), list) and len(parsed['players']) == PLAYER_COUNT else base['players'],
             'matches': parsed['matches'] if isinstance(parsed.get('matches'), list) and len(parsed['matches']) == len(MATCH_DEFINITIONS) else base['matches'],
         }

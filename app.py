@@ -5,15 +5,13 @@ Merges:
   - D:\\obs\\web/app.py (maimai overlay server: /, /api/set, /api/state, /api/reload,
     /player, /score, /song, /jack, /tournament, /jacket/<file>)
   - D:\\obs\\web/leaderboard/start.py (tournament scoreboard: /organizer, /obs, /match,
-    /api/state, /api/events SSE, /api/sync/config, /api/tournament/update,
+    /api/state, /api/events SSE, /api/tournament/update,
     /api/tournament/reset, /update)
 
 Single state.json persistence, threading.Lock for all state mutations, SSE for
-real-time updates, Google Sheets sync support.
+real-time updates.
 """
 
-import csv
-import io
 import json
 import math
 import os
@@ -21,74 +19,14 @@ import queue
 import re
 import sqlite3
 import threading
-import urllib.error
-import urllib.request
 from copy import deepcopy
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from flask import Flask, jsonify, redirect, render_template_string, request, send_from_directory
 from markupsafe import Markup
 from werkzeug.serving import is_running_from_reloader
 from urllib.parse import quote
-
-# Google Sheets write-back (service account)
-from google.oauth2.service_account import Credentials
-from googleapiclient.discovery import build
-
-_SHEETS_SERVICE = None
-
-# Match score cell mapping (matches extract_inputs_from_csv for 1v1 sheet).
-# 1-indexed A1 notation for each (match_id, side).
-MATCH_SCORE_CELLS = {
-    ("r16_1", "a"): "B4",  ("r16_1", "b"): "B5",
-    ("r16_2", "a"): "B6",  ("r16_2", "b"): "B7",
-    ("r16_3", "a"): "B8",  ("r16_3", "b"): "B9",
-    ("r16_4", "a"): "B10", ("r16_4", "b"): "B11",
-    ("r16_5", "a"): "B12", ("r16_5", "b"): "B13",
-    ("r16_6", "a"): "B14", ("r16_6", "b"): "B15",
-    ("r16_7", "a"): "B16", ("r16_7", "b"): "B17",
-    ("r16_8", "a"): "B18", ("r16_8", "b"): "B19",
-    ("qf_1", "a"): "D4",   ("qf_1", "b"): "D6",
-    ("qf_2", "a"): "D8",   ("qf_2", "b"): "D10",
-    ("qf_3", "a"): "D12",  ("qf_3", "b"): "D14",
-    ("qf_4", "a"): "D16",  ("qf_4", "b"): "D18",
-    ("sf_1", "a"): "F4",   ("sf_1", "b"): "F8",
-    ("sf_2", "a"): "F12",  ("sf_2", "b"): "F16",
-    ("final", "a"): "H4",  ("final", "b"): "H12",
-}
-
-# Overlay score cells — disabled (current 1v1 sheet only has columns A-I; N2/N3 exceed grid limits).
-# Set e.g. {"score_a": "...", "score_b": "..."} if dedicated overlay score cells are added.
-OVERLAY_SCORE_CELLS = {}
-
-
-def get_sheets_service():
-    global _SHEETS_SERVICE
-    if _SHEETS_SERVICE is None:
-        creds = Credentials.from_service_account_file(
-            SERVICE_ACCOUNT_FILE,
-            scopes=["https://www.googleapis.com/auth/spreadsheets"],
-        )
-        _SHEETS_SERVICE = build("sheets", "v4", credentials=creds, cache_discovery=False)
-    return _SHEETS_SERVICE
-
-
-def write_cell(range_notation: str, value) -> dict:
-    """Write a single value to a Google Sheet cell via service account."""
-    spreadsheet_id = state["sync"]["spreadsheet_id"]
-    service = get_sheets_service()
-    body = {"values": [[value]]}
-    return (
-        service.spreadsheets()
-        .values()
-        .update(
-            spreadsheetId=spreadsheet_id,
-            range=range_notation,
-            valueInputOption="USER_ENTERED",
-            body=body,
-        )
-        .execute()
-    )
 
 # ============================================================
 # CONFIGURATION
@@ -98,6 +36,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 
 NAMES_FILE = os.path.join(BASE, "names.txt")
 SONGS_FILE = os.path.join(BASE, "songs.txt")
+SONGS_DIR = Path(BASE) / "songs"
 STATE_FILE = os.path.join(BASE, "state.json")
 DB_FILE = os.path.join(BASE, "data.db")
 JACKETS_DIR = os.path.join(BASE, "jackets")
@@ -114,6 +53,7 @@ TOURNAMENT_ROUND_MAP = {
     "Round of 16": "round_of_16",
     "Quarterfinal": "quarterfinal",
     "Semifinal": "semifinal",
+    "Third place": "third",
     "Final": "final",
 }
 
@@ -123,19 +63,9 @@ def stage_label(label, fmt):
         "Vòng tứ kết": "Quarterfinal",
         "Vòng bán kết": "Semifinal",
         "Trận chung kết": "Final",
-        "Trận tranh hạng ba": "",
+        "Trận tranh hạng ba": "Third place",
     }.get(label, label)
     return "" if label == "Round of 16" and fmt == FORMAT_2V2 else label
-
-DEFAULT_SHEET_URL_2V2 = (
-    "https://docs.google.com/spreadsheets/d/"
-    "17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8/edit?gid=0#gid=0"
-)
-
-DEFAULT_SHEET_URL_1V1 = (
-    "https://docs.google.com/spreadsheets/d/"
-    "17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8/edit?gid=16001#gid=16001"
-)
 
 # Format constants
 FORMAT_1V1 = "1v1"
@@ -150,18 +80,12 @@ lock = threading.Lock()
 _sse_clients: set = set()
 _poller_wake = threading.Event()
 
-# Sync runtime state (tracked alongside state.json).
-_sync_runtime = {
-    "status": "manual",
-    "lastSyncAt": None,
-    "lastChangedAt": None,
-    "lastError": None,
-    "warnings": [],
-}
-
 # ============================================================
 # TOURNAMENT ENGINE (from leaderboard/lib/engine.py)
 # ============================================================
+
+THIRD_PLACE = {"id": "third", "round": "third", "order": 1, "label": "3RD PLACE",
+               "sourceA": ("loser", "sf_1"), "sourceB": ("loser", "sf_2")}
 
 MATCH_DEFINITIONS_2V2 = [
     {"id": "qf_1", "round": "quarterfinal", "order": 1, "label": "QF 1", "sourceA": ("team", "team_1"), "sourceB": ("team", "team_2")},
@@ -170,6 +94,7 @@ MATCH_DEFINITIONS_2V2 = [
     {"id": "qf_4", "round": "quarterfinal", "order": 4, "label": "QF 4", "sourceA": ("team", "team_7"), "sourceB": ("team", "team_8")},
     {"id": "sf_1", "round": "semifinal", "order": 1, "label": "SF 1", "sourceA": ("winner", "qf_1"), "sourceB": ("winner", "qf_2")},
     {"id": "sf_2", "round": "semifinal", "order": 2, "label": "SF 2", "sourceA": ("winner", "qf_3"), "sourceB": ("winner", "qf_4")},
+    THIRD_PLACE,
     {"id": "final", "round": "final", "order": 1, "label": "FINAL", "sourceA": ("winner", "sf_1"), "sourceB": ("winner", "sf_2")},
 ]
 
@@ -188,6 +113,7 @@ MATCH_DEFINITIONS_1V1 = [
     {"id": "qf_4", "round": "quarterfinal", "order": 4, "label": "QF 4", "sourceA": ("winner", "r16_7"), "sourceB": ("winner", "r16_8")},
     {"id": "sf_1", "round": "semifinal", "order": 1, "label": "SF 1", "sourceA": ("winner", "qf_1"), "sourceB": ("winner", "qf_2")},
     {"id": "sf_2", "round": "semifinal", "order": 2, "label": "SF 2", "sourceA": ("winner", "qf_3"), "sourceB": ("winner", "qf_4")},
+    THIRD_PLACE,
     {"id": "final", "round": "final", "order": 1, "label": "FINAL", "sourceA": ("winner", "sf_1"), "sourceB": ("winner", "sf_2")},
 ]
 
@@ -294,7 +220,7 @@ def create_initial_matches(format: str = "2v2") -> list:
     return matches
 
 
-def parse_score_input(raw, *, from_sheet: bool = False) -> dict:
+def parse_score_input(raw) -> dict:
     if raw is None:
         return {"valid": True, "value": None}
     if isinstance(raw, bool):
@@ -315,10 +241,6 @@ def parse_score_input(raw, *, from_sheet: bool = False) -> dict:
     norm = re.sub(r"\s+", "", s)
     if re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", norm):
         norm = norm.replace(",", "")
-    elif from_sheet and re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", norm):
-        norm = norm.replace(".").replace(",", ".")
-    elif from_sheet and re.fullmatch(r"\d+,\d+", norm):
-        norm = norm.replace(",", ".")
 
     if not re.fullmatch(r"\d+(\.\d+)?", norm):
         return {"valid": False, "error": f'Invalid score "{s}". Enter a non-negative number.'}
@@ -328,6 +250,48 @@ def parse_score_input(raw, *, from_sheet: bool = False) -> dict:
         return {"valid": False, "error": f'Invalid score "{s}".'}
     val = int(norm) if "." not in norm else (int(num) if num.is_integer() else num)
     return {"valid": True, "value": val}
+
+
+RESULT_INPUTS = {f"{prefix}{i}" for prefix in ("song", "p1_score", "p2_score") for i in range(1, 4)}
+
+
+def song_score(raw):
+    if raw is None or not str(raw).strip():
+        return None
+    try:
+        value = Decimal(str(raw).strip())
+        # SQLite REAL must round-trip cents.
+        if value.is_finite() and 0 <= value < 10**12:
+            return str(abs(value.quantize(Decimal("0.01"))))
+    except InvalidOperation:
+        pass
+    raise ValueError("Expected a non-negative score with at most 12 integer digits.")
+
+
+def song_total(songs, key):
+    values = [row[key] for row in songs]
+    if len(values) == 3 and None not in values:
+        return str(sum(Decimal(str(v)) for v in values))
+
+
+def has_song_scores(match):
+    return any(row[key] is not None for row in match["songs"] for key in ("score_a", "score_b"))
+
+
+def result_fields():
+    mid = state.get("selected_match_id", "")
+    match = next((m for m in state["matches"] if m["id"] == mid), None)
+    songs = match["songs"] if match else []
+    fields = {"selected_match_id": mid}
+    for i in range(1, 4):
+        row = songs[i - 1] if i <= len(songs) else {}
+        title = row.get("title")
+        fields[f"song{i}"] = None if title == f"Song #{i}" else title or None
+        fields[f"p1_score{i}"] = row.get("score_a")
+        fields[f"p2_score{i}"] = row.get("score_b")
+    fields["p1_score"] = song_total(songs, "score_a")
+    fields["p2_score"] = song_total(songs, "score_b")
+    return fields
 
 
 def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = False) -> dict:
@@ -353,6 +317,9 @@ def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = Fals
         team_map[t["id"]] = t
 
     match_map = {m["id"]: m for m in state["matches"]}
+    if "third" not in match_map:  # Existing SQLite and JSON brackets.
+        match_map["third"] = next(m for m in create_initial_matches(fmt) if m["id"] == "third")
+        state["matches"].append(match_map["third"])
 
     def resolve_source(source):
         kind, ref = source
@@ -361,6 +328,8 @@ def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = Fals
         up = match_map.get(ref)
         if not up or up.get("status") != "complete":
             return None
+        if kind == "loser":
+            return up["participant_b_id"] if up[winner_key] == up["participant_a_id"] else up["participant_a_id"]
         return up.get(winner_key)
 
     def team_label(tid):
@@ -375,7 +344,17 @@ def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = Fals
         next_a = resolve_source(d["sourceA"])
         next_b = resolve_source(d["sourceB"])
 
-        if d["round"] != "quarterfinal":
+        songs = m["songs"]
+        for row in songs:
+            for key in ("score_a", "score_b"):
+                row[key] = song_score(row.get(key))
+        # Keep historical aggregate-only results until their first breakdown edit.
+        has_breakdown = has_song_scores(m)
+        if has_breakdown:
+            for key in ("score_a", "score_b"):
+                m[key] = song_total(songs, key)
+
+        if d["sourceA"][0] in ("winner", "loser"):
             for side, next_id in (("a", next_a), ("b", next_b)):
                 score_k = f"score_{side}"
                 owner_k = f"owner_{side}_team_id"
@@ -384,13 +363,14 @@ def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = Fals
                 score_val = m.get(score_k)
                 owner_id = m.get(owner_k)
 
-                if score_val is not None:
+                has_rows = any(row[score_k] is not None for row in songs)
+                if score_val is not None or has_rows:
                     if owner_id and next_id != owner_id:
                         msg = (
                             f"{d['label']} competitor changed ({team_label(owner_id)} → {team_label(next_id)}). "
                             f"Previous score invalidated."
                         )
-                        if clear_stale_scores:
+                        if clear_stale_scores and not has_rows:
                             m[score_k] = None
                             m[owner_k] = next_id
                             m[stale_k] = False
@@ -399,7 +379,7 @@ def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = Fals
                         m[notice_k] = msg
                     elif not next_id:
                         msg = f"{d['label']} competitor {side.upper()} is unresolved; score cannot advance a winner."
-                        if clear_stale_scores:
+                        if clear_stale_scores and not has_rows:
                             m[score_k] = None
                             m[owner_k] = None
                             m[stale_k] = False
@@ -434,15 +414,16 @@ def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = Fals
             or m["stale_b"]
             or m["score_a"] is None
             or m["score_b"] is None
+            or (not has_breakdown and m["status"] not in ("complete", "tie"))
         ):
             m["status"] = "pending"
             m[winner_key] = None
         else:
-            if abs(float(m["score_a"]) - float(m["score_b"])) < 1e-12:
+            da, db = Decimal(str(m["score_a"])), Decimal(str(m["score_b"]))
+            if da == db:
                 m["status"] = "tie"
                 m[winner_key] = None
             else:
-                da, db = Decimal(str(m["score_a"])), Decimal(str(m["score_b"]))
                 m["status"] = "complete"
                 m[winner_key] = m["participant_a_id"] if da > db else m["participant_b_id"]
 
@@ -451,7 +432,7 @@ def recalculate_tournament(input_state: dict, *, clear_stale_scores: bool = Fals
     state["tournament"][champ_key] = champ_id
     if champ_id:
         state["tournament"]["status"] = "complete"
-    elif any(m["score_a"] is not None or m["score_b"] is not None for m in state["matches"]):
+    elif any(has_song_scores(m) or m["score_a"] is not None or m["score_b"] is not None for m in state["matches"]):
         state["tournament"]["status"] = "in_progress"
     else:
         state["tournament"]["status"] = "pending"
@@ -479,13 +460,6 @@ def create_default_tournament_state() -> dict:
             "format": default_format,
             "created_at": now,
             "updated_at": now,
-        },
-        "sync": {
-            "mode": "sheet",
-            "sheet_url": DEFAULT_SHEET_URL_1V1,
-            "spreadsheet_id": "17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8",
-            "gid": "16001",
-            "poll_interval_ms": 1500,
         },
         "teams": create_initial_teams(default_format),
         "matches": create_initial_matches(default_format),
@@ -518,213 +492,11 @@ def get_state_signature(state: dict) -> str:
                 m["stale_b"],
                 m["status"],
                 m["winner_team_id"],
+                m["songs"],
             ]
             for m in state["matches"]
         ],
     }, sort_keys=True)
-
-
-# ============================================================
-# GOOGLE SHEETS SYNC (from leaderboard/lib/sheets_sync.py)
-# ============================================================
-
-def parse_sheet_url(raw):
-    if not raw or not isinstance(raw, str):
-        return None
-    trimmed = raw.strip()
-    m = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", trimmed)
-    sheet_id = m.group(1) if m else (trimmed if re.fullmatch(r"[a-zA-Z0-9-_]{20,}", trimmed) else None)
-    if not sheet_id:
-        return None
-    gid_match = re.search(r"[?&#]gid=([0-9]+)", trimmed)
-    gid = gid_match.group(1) if gid_match else "0"
-    return {
-        "spreadsheet_id": sheet_id,
-        "gid": gid,
-        "normalized_url": f"https://docs.google.com/spreadsheets/d/{sheet_id}/edit?gid={gid}#gid={gid}",
-    }
-
-
-def build_csv_export_url(spreadsheet_id: str, gid: str = "0") -> str:
-    cb = int(datetime.now().timestamp() * 1000)
-    return (
-        f"https://docs.google.com/spreadsheets/d/{quote(spreadsheet_id)}/"
-        f"export?format=csv&gid={quote(gid)}&_cb={cb}"
-    )
-
-
-def _get_cell(rows, row_1based, col_0based):
-    if row_1based - 1 >= len(rows):
-        return ""
-    row = rows[row_1based - 1]
-    return str(row[col_0based]) if col_0based < len(row) else ""
-
-
-def extract_inputs_from_csv(csv_text: str) -> dict:
-    clean = csv_text.lstrip("\ufeff")
-    rows = list(csv.reader(io.StringIO(clean)))
-    if len(rows) < 4:
-        raise ValueError(f"Unexpected sheet structure: expected at least 4 rows, found {len(rows)}.")
-
-    title = sanitize_player_name(_get_cell(rows, 1, 0)) or "SCORE BOARD"
-    is_1v1 = sanitize_player_name(_get_cell(rows, 3, 0)).lower() == "round of 16"
-    teams = [
-        {
-            "id": f"team_{i + 1}",
-            "player_1_name": sanitize_player_name(_get_cell(rows, 4 + i, 0)),
-            "player_2_name": "",
-        }
-        for i in range(16)
-    ] if is_1v1 else [
-        {
-            "id": f"team_{i + 1}",
-            "player_1_name": sanitize_player_name(_get_cell(rows, 4 + i * 2, 0)),
-            "player_2_name": sanitize_player_name(_get_cell(rows, 5 + i * 2, 0)),
-        }
-        for i in range(8)
-    ]
-
-    warnings = []
-
-    def cell_score(row_num, col_idx, label):
-        parsed = parse_score_input(_get_cell(rows, row_num, col_idx), from_sheet=True)
-        if not parsed["valid"]:
-            warnings.append(f"{label} (row {row_num}): {parsed['error']}")
-            return {"value": None, "error": parsed["error"]}
-        return {"value": parsed["value"], "error": None}
-
-    if is_1v1:
-        scores = {
-            f"r16_{i + 1}": {
-                "a": cell_score(4 + i * 2, 1, f"R16_{i + 1} Player 1"),
-                "b": cell_score(5 + i * 2, 1, f"R16_{i + 1} Player 2"),
-            }
-            for i in range(8)
-        }
-        scores.update({
-            f"qf_{i + 1}": {
-                "a": cell_score(4 + i * 4, 3, f"QF_{i + 1} Side A"),
-                "b": cell_score(6 + i * 4, 3, f"QF_{i + 1} Side B"),
-            }
-            for i in range(4)
-        })
-        scores.update({
-            f"sf_{i + 1}": {
-                "a": cell_score(4 + i * 8, 5, f"SF_{i + 1} Side A"),
-                "b": cell_score(8 + i * 8, 5, f"SF_{i + 1} Side B"),
-            }
-            for i in range(2)
-        })
-        scores["final"] = {
-            "a": cell_score(4, 7, "Final Side A"),
-            "b": cell_score(12, 7, "Final Side B"),
-        }
-        sheet_matchups = {
-            "round_of_16": [
-                {
-                    "id": f"r16_{i + 1}",
-                    "a": sanitize_player_name(_get_cell(rows, 4 + i * 2, 0)),
-                    "b": sanitize_player_name(_get_cell(rows, 5 + i * 2, 0)),
-                }
-                for i in range(8)
-            ],
-            "quarterfinal": [
-                {
-                    "id": f"qf_{i + 1}",
-                    "a": sanitize_player_name(_get_cell(rows, 4 + i * 4, 2)),
-                    "b": sanitize_player_name(_get_cell(rows, 6 + i * 4, 2)),
-                }
-                for i in range(4)
-            ],
-            "semifinal": [
-                {
-                    "id": f"sf_{i + 1}",
-                    "a": sanitize_player_name(_get_cell(rows, 4 + i * 8, 4)),
-                    "b": sanitize_player_name(_get_cell(rows, 8 + i * 8, 4)),
-                }
-                for i in range(2)
-            ],
-            "final": [
-                {
-                    "id": "final",
-                    "a": sanitize_player_name(_get_cell(rows, 4, 6)),
-                    "b": sanitize_player_name(_get_cell(rows, 12, 6)),
-                }
-            ],
-        }
-    else:
-        sheet_matchups = {}
-        scores = {
-        "qf_1": {"a": cell_score(4, 2, "QF1 Team 1"), "b": cell_score(6, 2, "QF1 Team 2")},
-        "qf_2": {"a": cell_score(8, 2, "QF2 Team 3"), "b": cell_score(10, 2, "QF2 Team 4")},
-        "qf_3": {"a": cell_score(12, 2, "QF3 Team 5"), "b": cell_score(14, 2, "QF3 Team 6")},
-        "qf_4": {"a": cell_score(16, 2, "QF4 Team 7"), "b": cell_score(18, 2, "QF4 Team 8")},
-        "sf_1": {"a": cell_score(4, 4, "SF1 Side A"), "b": cell_score(8, 4, "SF1 Side B")},
-        "sf_2": {"a": cell_score(12, 4, "SF2 Side A"), "b": cell_score(16, 4, "SF2 Side B")},
-        "final": {"a": cell_score(4, 6, "Final Side A"), "b": cell_score(12, 6, "Final Side B")},
-    }
-    return {"title": title, "format": FORMAT_1V1 if is_1v1 else FORMAT_2V2, "teams": teams, "scores": scores, "sheet_matchups": sheet_matchups, "warnings": warnings}
-
-
-def apply_sheet_inputs_to_state(current_state, extracted) -> dict:
-    nxt = deepcopy(current_state)
-    if extracted.get("format") and extracted["format"] != nxt.get("format"):
-        nxt["format"] = extracted["format"]
-        nxt["tournament"]["format"] = extracted["format"]
-        nxt["tournament"]["subtitle"] = "16-Player 1v1 Single-Elimination Tournament"
-        nxt["teams"] = create_initial_teams(extracted["format"])
-        nxt["matches"] = create_initial_matches(extracted["format"])
-    nxt["tournament"]["name"] = extracted["title"]
-    nxt["sheet_matchups"] = extracted.get("sheet_matchups", {})
-
-    for i in range(len(nxt["teams"])):
-        nxt["teams"][i]["player_1_name"] = extracted["teams"][i]["player_1_name"]
-        nxt["teams"][i]["player_2_name"] = extracted["teams"][i]["player_2_name"]
-
-    for m in nxt["matches"]:
-        if m["id"] in extracted["scores"] and m["round"] == "round_of_16":
-            inc = extracted["scores"][m["id"]]
-            m["score_a"] = inc["a"]["value"]
-            m["score_b"] = inc["b"]["value"]
-
-    if nxt["format"] == FORMAT_2V2:
-        after_qf = recalculate_tournament(nxt, clear_stale_scores=False)
-        qf_winner = lambda mid: next((m["winner_team_id"] for m in after_qf["matches"] if m["id"] == mid and m["status"] == "complete"), None)
-
-    def _apply_downstream(prev_state, cur_state, match_id, incoming, resolved_a, resolved_b):
-        prev_m = next(m for m in prev_state["matches"] if m["id"] == match_id)
-        m = next(m for m in cur_state["matches"] if m["id"] == match_id)
-        for side, cur_team in (("a", resolved_a), ("b", resolved_b)):
-            val = incoming[side]["value"]
-            score_k = f"score_{side}"
-            owner_k = f"owner_{side}_team_id"
-            if val != prev_m[score_k]:
-                m[score_k] = val
-                m[owner_k] = cur_team
-            else:
-                m[score_k] = val
-                if val is not None and not prev_m[owner_k] and cur_team:
-                    m[owner_k] = cur_team
-
-    if nxt["format"] == FORMAT_2V2:
-        _apply_downstream(current_state, after_qf, "sf_1", extracted["scores"]["sf_1"], qf_winner("qf_1"), qf_winner("qf_2"))
-        after_sf = recalculate_tournament(after_qf, clear_stale_scores=False)
-        sf_winner = lambda mid: next((m["winner_team_id"] for m in after_sf["matches"] if m["id"] == mid and m["status"] == "complete"), None)
-        _apply_downstream(current_state, after_sf, "final", extracted["scores"]["final"], sf_winner("sf_1"), sf_winner("sf_2"))
-        return recalculate_tournament(after_sf, clear_stale_scores=False)
-
-    after_r16 = recalculate_tournament(nxt, clear_stale_scores=False)
-    winner = lambda mid: next((m["winner_team_id"] for m in after_r16["matches"] if m["id"] == mid and m["status"] == "complete"), None)
-    for i in range(4):
-        _apply_downstream(current_state, after_r16, f"qf_{i + 1}", extracted["scores"][f"qf_{i + 1}"], winner(f"r16_{i * 2 + 1}"), winner(f"r16_{i * 2 + 2}"))
-    after_qf = recalculate_tournament(after_r16, clear_stale_scores=False)
-    qf_winner = lambda mid: next((m["winner_team_id"] for m in after_qf["matches"] if m["id"] == mid and m["status"] == "complete"), None)
-    for i in range(2):
-        _apply_downstream(current_state, after_qf, f"sf_{i + 1}", extracted["scores"][f"sf_{i + 1}"], qf_winner(f"qf_{i * 2 + 1}"), qf_winner(f"qf_{i * 2 + 2}"))
-    after_sf = recalculate_tournament(after_qf, clear_stale_scores=False)
-    sf_winner = lambda mid: next((m["winner_team_id"] for m in after_sf["matches"] if m["id"] == mid and m["status"] == "complete"), None)
-    _apply_downstream(current_state, after_sf, "final", extracted["scores"]["final"], sf_winner("sf_1"), sf_winner("sf_2"))
-    return recalculate_tournament(after_sf, clear_stale_scores=False)
 
 
 # ============================================================
@@ -814,6 +586,7 @@ def load_state_from_db(db_path: str = DB_FILE):
         default["a"] = meta.get("a", "")
         default["b"] = meta.get("b", "")
         default["song"] = meta.get("song", "")
+        default["selected_match_id"] = meta.get("selected_match_id", "")
         default["tournament_type"] = meta.get("tournament_type", "")
         default["format"] = fmt
         default["score_a"] = meta.get("score_a") or "0.00"
@@ -837,13 +610,6 @@ def load_state_from_db(db_path: str = DB_FILE):
                 "champion_player_id": meta.get("champion_player_id") or None,
             }
         )
-        default["sync"].update(
-            {
-                "mode": "manual",
-                "spreadsheet_id": meta.get("spreadsheet_id") or default["sync"].get("spreadsheet_id", ""),
-                "gid": meta.get("gid") or default["sync"].get("gid", "0"),
-            }
-        )
         default["teams"] = [
             {
                 "id": r["id"],
@@ -865,8 +631,8 @@ def load_state_from_db(db_path: str = DB_FILE):
                 "participant_b_id": r["participant_b_id"],
                 "score_a": r["score_a"],
                 "score_b": r["score_b"],
-                "owner_a_team_id": r["participant_a_id"],
-                "owner_b_team_id": r["participant_b_id"],
+                "owner_a_team_id": meta.get(f"{r['id']}.owner_a", r["participant_a_id"]),
+                "owner_b_team_id": meta.get(f"{r['id']}.owner_b", r["participant_b_id"]),
                 "stale_a": False,
                 "stale_b": False,
                 "stale_notice_a": None,
@@ -893,7 +659,7 @@ def load_state() -> dict:
     if db_state is not None:
         return db_state
 
-    # Start with tournament defaults (includes teams, matches, tournament dict, sync)
+    # Start with tournament defaults (includes teams, matches, tournament dict)
     default = create_default_tournament_state()
 
     # Add overlay-specific defaults
@@ -904,14 +670,13 @@ def load_state() -> dict:
     default.setdefault("score_a", "0.00")
     default.setdefault("score_b", "0.00")
     default.setdefault("version", 0)
-    default["sync"]["mode"] = "manual"
 
     try:
         with open(STATE_FILE, encoding="utf-8") as f:
             disk = json.load(f)
 
         # Overlay fields
-        for k in ("a", "b", "song", "score_a", "score_b", "version"):
+        for k in ("a", "b", "song", "score_a", "score_b", "version", "selected_match_id", "songs"):
             if k in disk:
                 default[k] = disk[k]
 
@@ -929,14 +694,11 @@ def load_state() -> dict:
             default["format"] = disk["format"]
 
         # Tournament sub-structures
-        if "sync" in disk and isinstance(disk["sync"], dict):
-            default["sync"].update(disk["sync"])
         if "teams" in disk and isinstance(disk["teams"], list):
             default["teams"] = disk["teams"]
         if "matches" in disk and isinstance(disk["matches"], list):
             default["matches"] = disk["matches"]
 
-        default["sync"]["mode"] = "manual"
         default = recalculate_tournament(default, clear_stale_scores=False)
 
     except Exception:
@@ -948,26 +710,27 @@ def load_state() -> dict:
 state = load_state()
 
 
-def save_state():
+def save_state(*, mirror_only=False):
     # Save all fields at top level (overlay + tournament)
     payload = {
         "a": state.get("a", ""),
         "b": state.get("b", ""),
         "song": state.get("song", ""),
+        "selected_match_id": state.get("selected_match_id", ""),
         "tournament_type": state.get("tournament_type", ""),
         "tournament": state.get("tournament", {}),  # Save as dict, not string
         "format": state.get("format", FORMAT_2V2),
         "score_a": state.get("score_a", "0.00"),
         "score_b": state.get("score_b", "0.00"),
         "version": state.get("version", 0),
-        "sync": state.get("sync", {}),
         "teams": state.get("teams", []),
         "matches": state.get("matches", []),
         "songs": state.get("songs", []),
     }
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    sync_state_to_db(payload)
+    if not mirror_only:
+        sync_state_to_db(payload)
 
 
 def sync_state_to_db(payload: dict, db_path: str = DB_FILE) -> None:
@@ -1029,7 +792,6 @@ def sync_state_to_db(payload: dict, db_path: str = DB_FILE) -> None:
             )
 
             tourney = payload.get("tournament") or {}
-            sync_cfg = payload.get("sync") or {}
             meta_rows = [
                 ("id", str(tourney.get("id") or "")),
                 ("name", str(tourney.get("name") or "")),
@@ -1045,12 +807,14 @@ def sync_state_to_db(payload: dict, db_path: str = DB_FILE) -> None:
                 ("score_a", str(payload.get("score_a") or "0.00")),
                 ("score_b", str(payload.get("score_b") or "0.00")),
                 ("song", str(payload.get("song") or "")),
+                ("selected_match_id", payload.get("selected_match_id", "")),
                 ("version", str(payload.get("version") or 0)),
-                ("sync_mode", str(sync_cfg.get("mode") or "")),
-                ("spreadsheet_id", str(sync_cfg.get("spreadsheet_id") or "")),
-                ("gid", str(sync_cfg.get("gid") or "")),
                 ("updated_at", str(tourney.get("updated_at") or _now_iso())),
             ]
+            for m in payload["matches"]:
+                for side in ("a", "b"):
+                    if m.get(f"stale_{side}"):
+                        meta_rows.append((f"{m['id']}.owner_{side}", m[f"owner_{side}_team_id"]))
             with conn:
                 conn.execute("DELETE FROM tournament_meta")
                 conn.executemany(
@@ -1154,9 +918,11 @@ def sync_state_to_db(payload: dict, db_path: str = DB_FILE) -> None:
             conn.close()
     except Exception as exc:
         print(f"[db] warning: failed to sync state to {db_path}: {exc}")
+        raise
 
 
-sync_state_to_db(state)
+if not os.path.exists(DB_FILE):
+    sync_state_to_db(state)
 
 
 # ============================================================
@@ -1179,17 +945,7 @@ def add_headers(resp):
 # ============================================================
 
 def broadcast_state(event_name: str = "state") -> None:
-    payload = {
-        **state,
-        "syncStatus": {
-            **_sync_runtime,
-            "mode": state["sync"]["mode"],
-            "sheet_url": state["sync"]["sheet_url"],
-            "spreadsheet_id": state["sync"]["spreadsheet_id"],
-            "gid": state["sync"]["gid"],
-            "poll_interval_ms": state["sync"]["poll_interval_ms"],
-        },
-    }
+    payload = build_public_payload()
     frame = f"event: {event_name}\ndata: {json.dumps(payload)}\n\n"
     with lock:
         clients = list(_sse_clients)
@@ -1231,6 +987,70 @@ def parse_song(line):
     return line, "", "", "", ""
 
 
+def load_song_library():
+    # Pack letters follow bracket order; the local jacket numbers restart in every pack.
+    groups = [
+        ("1.16", "Round of 16", "r16", 8),
+        ("1.8", "Quarterfinal", "qf", 4),
+        ("1.4", "Semifinal", "sf", 2),
+        ("final", "Final", "final", 1),
+        ("tranh-3.4", "Third place", "third", 1),
+    ]
+    songs, jackets = [], {}
+    for folder, stage, prefix, count in groups:
+        for n in range(1, count + 1):
+            letter = chr(64 + n)
+            directory = SONGS_DIR / folder
+            pack, label = prefix, stage
+            if count > 1:
+                directory /= letter if folder == "1.4" else f"Pack {letter}"
+                pack, label = f"{prefix}_{n}", f"{stage} · Pack {letter}"
+            for path in sorted(directory.glob("songs_*.txt")):
+                for line in read_lines(path):
+                    parts = line.rsplit(" - ", 5)
+                    if len(parts) != 6 or not parts[4].isdigit():
+                        continue
+                    name, artist, kind, level, index, _ = parts
+                    kind = "STD" if kind == "Standard" else kind.upper()
+                    sid = f"{prefix}{letter if count > 1 else ''}{index}"
+                    raw = " - ".join((name, artist, kind, level, sid))
+                    image = directory / "jackets" / f"{index}.png"
+                    if image.is_file():
+                        jackets[f"{sid}.png"] = image
+                    songs.append(dict(raw=raw, title=name, artist=artist, type=kind, level=level,
+                                      sid=sid, pack=pack, pack_label=label, stage=stage,
+                                      jacket=f"{sid}.png" in jackets))
+    if not songs:
+        for raw in read_lines(SONGS_FILE):
+            name, artist, kind, level, sid = parse_song(raw)
+            songs.append(dict(raw=raw, title=name, artist=artist, type=kind, level=level, sid=sid,
+                              pack="", stage="", pack_label="", jacket=sid.isalnum() and
+                              (Path(JACKETS_DIR) / f"{sid}.png").is_file()))
+    return songs, jackets
+
+
+library, pack_jackets = load_song_library()
+
+
+def refresh_songs():
+    global library, pack_jackets
+    library, pack_jackets = load_song_library()
+    if library:
+        state["songs"] = library
+    if pack_jackets:
+        # Old numeric jacket IDs identify different songs in every pack.
+        by_title = {e["title"]: e for e in library}
+        title, _, _, _, sid = parse_song(state.get("song", ""))
+        if sid.isdigit() and title in by_title:
+            state["song"] = by_title[title]["raw"]
+        for match in state["matches"]:
+            for row in match["songs"]:
+                entry = by_title.get(row["title"])
+                if entry and re.fullmatch(r"/jacket/\d+\.png", row.get("jacket_url") or ""):
+                    row["jacket_url"] = f"/jacket/{entry['sid']}.png"
+    return len(library)
+
+
 # ============================================================
 # MAIMAI OVERLAY: ADMIN PANEL
 # ============================================================
@@ -1239,67 +1059,166 @@ PANEL = """<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OBS Panel</title>
 
 <style>
 body {
-    font-family: sans-serif;
-    max-width: 1440px;
-    margin: 30px auto;
-    padding: 0 12px;
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    color: #29253a;
+    background: #f6f5fa;
+    max-width: 1380px;
+    margin: 36px auto;
+    padding: 0 22px;
 }
 
 .panel-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: 1fr 1.48fr 1.1fr;
+    background: white;
+    border: 1px solid #e1dfeb;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px #37265b08;
 }
 
 .panel-grid > section {
     min-width: 0;
-    padding: 16px;
-    border: 1px solid #ddd;
-    border-radius: 10px;
+    padding: clamp(16px, 1.7vw, 26px);
 }
 
-.panel-grid h3 { margin: 0 0 12px; }
+.panel-grid > section + section { border-left: 1px solid #ebe9f1; }
+h2, h3 { margin: 0; letter-spacing: -.025em; }
+h2 { font-size: 24px; }
+h3 { font-size: 18px; }
+header, .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+header { margin-bottom: 18px; }
+.bar { margin-bottom: 16px; min-height: 32px; }
+.bar button, .tools button { width: auto; margin: 0; }
+button.quiet { border-color: transparent; background: transparent; padding: 6px; font-size: 13px; }
+button.danger { color: #ae304c; }
+button.primary { background: #6b43cb; border-color: #6b43cb; color: white; }
+button.primary:hover { background: #5934b5; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.tools .danger { margin-left: auto; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
     .panel-grid { grid-template-columns: 1fr; }
+    .panel-grid > section + section { border-left: 0; border-top: 1px solid #ebe9f1; }
+    body { margin: 16px auto; padding: 0 10px; }
+    .tools { gap: 4px; }
 }
 
 label {
     display: block;
-    margin-top: 14px;
-    font-weight: bold;
+    font-weight: 600;
+    color: #605b71;
+    font-size: 13px;
 }
 
 select, button, input {
+    box-sizing: border-box;
     width: 100%;
-    padding: 8px;
-    font-size: 16px;
-    margin-top: 4px;
+    min-width: 0;
+    padding: 10px;
+    font: inherit;
+    color: inherit;
+    background: white;
+    border: 1px solid #d9d6e4;
+    border-radius: 8px;
+    margin-top: 5px;
 }
+button, select { cursor: pointer; }
+button { font-weight: 600; color: #554a70; }
+button:enabled:hover { background: #f4f0ff; border-color: #c6b5ec; }
+:focus-visible { outline: 2px solid #8659dd; outline-offset: 1px; }
+:disabled { cursor: default; background: #faf9fc; color: #777387; }
+input[type=number] { appearance: textfield; font-variant-numeric: tabular-nums; }
+input::-webkit-inner-spin-button { appearance: none; }
 
 #matchups {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+    gap: 3px;
     margin: 4px 0 12px;
 }
 
 .matchup-round {
     grid-column: 1 / -1;
-    margin: 8px 0 3px;
-    color: #555;
-    font-size: 13px;
+    margin: 14px 0 6px;
+    color: #736e84;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
     font-weight: bold;
 }
 
 .matchup-pair {
     text-align: left;
-    cursor: pointer;
- }
+    border-color: transparent;
+    margin: 0;
+    padding: 8px 10px;
+    color: #423c54;
+    overflow-wrap: anywhere;
+}
+.matchup-pair::before { content: counter(pair, decimal-leading-zero); color: #837d96; margin-right: 14px; font-size: 12px; }
+.matchup-round { counter-reset: pair; }
+.matchup-pair { counter-increment: pair; }
+
+.matchup-pair[aria-pressed="true"] {
+    background: #f1ebff;
+    color: #5935ae;
+    border-color: #d9c9fb;
+}
+
+#results {
+    border: 0;
+    padding: 0;
+    margin: 20px 0 0;
+    min-width: 0;
+}
+
+.score-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 12px 8px;
+    margin-bottom: 10px;
+}
+
+.score-grid input, .score-grid select {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    height: 46px;
+    padding: 6px;
+}
+
+.score-grid b, .score-grid strong { font-size: 13px; color: #625b76; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-grid input, .score-grid b { text-align: center; }
+.song-slot { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.song-slot input[type=radio] { width: 17px; height: 17px; flex: none; accent-color: #6b43cb; cursor: pointer; }
+.song-slot input:checked + select { border-color: #9878dc; background: #f5f1ff; }
+.score-grid input { font-size: 16px; font-weight: 600; }
+.score-grid input[readonly] {
+    font-weight: 700;
+    background: #f2edff;
+    border-color: transparent;
+    color: #5d37b4;
+    font-size: 18px;
+}
+
+#matchLabel { color: #635978; }
+#liveScores { margin: 18px 0; }
+#liveScores .bar { margin-bottom: 2px; }
+.row > label { flex: 1; min-width: 0; }
+.row select { color: #29253a; font-weight: 400; font-size: 14px; }
+.copy-row { margin-top: 20px; padding-top: 16px; border-top: 1px solid #ebe9f1; }
+.copy-row button { font-size: 13px; padding: 8px 3px; }
+#importRow { margin-top: 12px; }
+#importRow button { padding: 7px 4px; font-size: 13px; }
+footer { color: #655e77; font-size: 13px; }
+footer a { color: #6044a1; }
+details { margin-top: 12px; font-size: 14px; }
+summary { cursor: pointer; }
 
 .row {
     display: flex;
@@ -1308,11 +1227,15 @@ select, button, input {
 
 .sc {
     flex: 1;
+    min-width: 0;
+    gap: 0;
+    border-radius: 8px;
+    border: 1px solid #d9d6e4;
+    overflow: hidden;
 }
 
-.sc button {
-    width: 48px;
-}
+.sc > * { border: 0; border-radius: 0; margin: 0; padding: 9px 0; }
+.sc button { width: 30px; flex-shrink: 0; background: #f8f7fb; }
 
 .sc input {
     text-align: center;
@@ -1321,9 +1244,8 @@ select, button, input {
 }
 
 #msg {
-    margin-top: 12px;
-    color: green;
-    min-height: 1.2em;
+    color: #247552;
+    font-weight: 600;
 }
 
 small {
@@ -1456,124 +1378,309 @@ small {
 
 <body>
 
-<h2>OBS Admin Panel</h2>
+<header><h2>OBS Admin Panel</h2><div id="msg" role="status"></div><a href="/edit">Edit tournament data →</a></header>
 
 <div class="panel-grid">
-<section aria-label="Players">
-<h3>Players</h3>
-<label>Player A</label>
-<select id="a">
-{% for n in names %}
-<option value="{{n}}" {{'selected' if n==s.a}}>{{n}}</option>
-{% endfor %}
-</select>
-
-<label>Player B</label>
-<select id="b">
-{% for n in names %}
-<option value="{{n}}" {{'selected' if n==s.b}}>{{n}}</option>
+<section aria-label="Matchups">
+<div class="bar"><h3>Matchups</h3>
+<button class="quiet" type="button" onclick="refreshMatchups(true)">↻ Refresh</button></div>
+<label for="tournament_type">Tournament round</label>
+<select id="tournament_type" onchange="onTournamentChange()">
+<option value="">All rounds</option>
+{% for n in tournaments %}
+<option value="{{n}}" {{'selected' if n==s.tournament_type}}>{{n}}</option>
 {% endfor %}
 </select>
 
 <div id="matchups" aria-label="Tournament matchups">
-<strong>Matchups — click to select</strong>
 {% for round_label, pairs in matchups %}
 <div class="matchup-round">{{round_label}}</div>
 {% for pair in pairs %}
-<button type="button" class="matchup-pair" data-id="{{pair.id}}" data-a="{{pair.a}}" data-b="{{pair.b}}" onclick="pickMatchup(this)">{{pair.a}} - {{pair.b}}</button>
+<button type="button" class="matchup-pair" data-id="{{pair.id}}" data-a="{{pair.a}}" data-b="{{pair.b}}" onclick="pickMatchup(this)">{{pair.a}}  vs  {{pair.b}}</button>
 {% endfor %}
 {% endfor %}
 </div>
 
-<div style="margin: 8px 0;">
-<button type="button" onclick="syncMatchupsFromSheet(true)" style="width: 100%; background: #4a90e2; color: white; border: none;">↻ Reload matchups from database</button>
-<span id="syncStatus" style="margin-left: 8px; font-size: 12px; color: #666;"></span>
-</div>
 </section>
 
 <section aria-label="Score">
-<h3>Score</h3>
-<label>Score (A / B)</label>
+<div class="bar"><h3>Match scores</h3><small>Auto-save</small></div>
+<div id="matchLabel" role="status">Select a matchup to enter scores.</div>
+<fieldset id="results" aria-label="Match scores" disabled>
+<div class="score-grid">
+<strong>Song</strong><b id="player1">P1</b><b id="player2">P2</b>
+{% for i in range(1, 4) %}
+<div class="song-slot">
+<input type="radio" name="playing" value="{{i}}" aria-label="Play song {{i}}" title="Set song {{i}} as the current live song">
+<select id="song{{i}}" aria-label="Song {{i}}">
+<option value="">Song {{i}}</option>
+{% for e in songs %}
+<option value="{{e.raw}}" data-pack="{{e.pack}}" data-title="{{e.title}}" data-jacket="/jacket/{{e.sid}}.png">{{e.title}}</option>
+{% endfor %}
+</select>
+</div>
+{% for p in (1, 2) %}
+<input id="p{{p}}_score{{i}}" aria-label="P{{p}} song {{i}}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="—">
+{% endfor %}
+{% endfor %}
+<strong>Total</strong>
+{% for p in (1, 2) %}
+<input id="p{{p}}_score" aria-label="P{{p}} total" readonly placeholder="—">
+{% endfor %}
+</div>
+<button class="quiet danger" type="button" onclick="resetMatch()">Reset match scores &amp; songs</button>
+<div class="copy-row">
+<label>Copy a song and its scores to the live controls</label>
 <div class="row">
-<div class="row sc">
-<button onclick="bump('score_a', -1)">-</button>
-<input type="number" id="score_a" min="0" step="0.01" value="{{'%.2f'|format(s.score_a|float)}}">
-<button onclick="bump('score_a', 1)">+</button>
-</div>
-<div class="row sc">
-<button onclick="bump('score_b', -1)">-</button>
-<input type="number" id="score_b" min="0" step="0.01" value="{{'%.2f'|format(s.score_b|float)}}">
-<button onclick="bump('score_b', 1)">+</button>
+{% for i in range(1, 4) %}
+<button type="button" onclick="copyToLive({{i}})">Song {{i}} →</button>
+{% endfor %}
 </div>
 </div>
-<div class="row">
-<button onclick="updateScores()">Update score instantly</button>
-<button onclick="resetScore()">Reset score</button>
-</div>
+</fieldset>
 </section>
 
-<section aria-label="Song and tournament">
-<h3>Song &amp; Tournament</h3>
-<label>Song</label>
+<section aria-label="Live overlay">
+<div class="bar"><h3>Live overlay</h3><button class="quiet" onclick="swap()">⇄ Swap A/B</button></div>
+<div class="row">
+{% for side in ('a','b') %}
+<label>Player {{side|upper}}
+<select id="{{side}}">
+{% for n in names %}
+<option value="{{n}}" {{'selected' if n==s[side]}}>{{n}}</option>
+{% endfor %}
+</select></label>
+{% endfor %}
+</div>
+{% if packs %}
+<label for="songPack" style="margin-top:16px">Song pack</label>
+<select id="songPack" onchange="filterSongs()">
+<option value="auto">Auto · Follow matchup</option>
+<option value="">All songs</option>
+{% for pack, entry in packs.items() %}
+<option value="{{pack}}" data-stage="{{entry.stage}}">{{entry.pack_label}}</option>
+{% endfor %}
+</select>
+{% endif %}
+<label for="songbtn" style="margin-top:16px">Current song</label>
 {% macro rowinner(e) %}
 {% if e.jacket %}<img class="thumb" src="/jacket/{{e.sid}}.png" loading="lazy" alt="">{% else %}<div class="ph">♪</div>{% endif %}
-<div class="meta"><div class="t">{{e.name}}</div>{% if e.artist %}<small>{{e.artist}}</small>{% endif %}</div>
+<div class="meta"><div class="t">{{e.title}}</div>{% if e.artist %}<small>{{e.artist}}</small>{% endif %}</div>
 {% if e.type %}<span class="badge {{e.type|lower}}">{{e.type}}</span>{% endif %}
 {% if e.level %}<span class="lv">{{e.level}}</span>{% endif %}
 {% endmacro %}
 <div id="songwrap">
-<input type="hidden" id="song" value="{{s.song}}">
+<input type="hidden" id="song" value="{{cur.raw if cur else s.song}}">
 <button type="button" id="songbtn" onclick="toggleSongs()">
 {% if cur %}
 {{ rowinner(cur) }}
 {% else %}
-<div class="ph">♪</div><div class="meta"><div class="t">— no song —</div></div>
+<div class="ph">♪</div><div class="meta"><div class="t">{{s.song or '— no song —'}}</div></div>
 {% endif %}
 </button>
 <div id="songlist" hidden>
 <input type="text" id="songsearch" placeholder="Search songs..." oninput="filterSongs()">
 {% for e in songs %}
-<div class="song_row {{'sel' if cur and e.raw==cur.raw}}" data-v="{{e.raw}}" data-s="{{e.raw|lower}}" onclick="pickSong(this)">
+<div class="song-row {{'sel' if cur and e.raw==cur.raw}}" data-pack="{{e.pack}}" data-v="{{e.raw}}" data-s="{{e.raw|lower}}" onclick="pickSong(this)">
 {{ rowinner(e) }}
 </div>
 {% endfor %}
 </div>
 </div>
 
-<label>Tournament</label>
-<select id="tournament_type" onchange="onTournamentChange()">
-<option value="">Select a round</option>
-{% for n in tournaments %}
-<option value="{{n}}" {{'selected' if n==s.tournament_type}}>{{n}}</option>
-{% endfor %}
-</select>
-
-<div class="row" style="margin-top:18px">
-<button onclick="update()"><b>Update</b></button>
-<button onclick="swap()">Swap A/B</button>
-<button onclick="clearAll()">Clear</button>
-</div>
-
+<div id="importRow" hidden>
+<label id="importLabel"></label>
 <div class="row">
-<button onclick="reloadLists()">Reload txt files</button>
-            <button onclick="importLists()" style="width: 100%; background: #9c27b0; color: white; border: none;">Import names & songs from txt files</button>
-<button onclick="resetScores()" style="width: 100%; background: #d32f2f; color: white; border: none;">Reset all scores</button>
+<button type="button" onclick="importLive(false)">← Song only</button>
+<button type="button" onclick="importLive(true)">← Song + scores</button>
 </div>
+</div>
+<div id="liveScores">
+<div class="bar"><label>Song scores · A / B</label><button class="quiet" onclick="resetScore()">Reset</button></div>
+<div class="row">
+{% for side in ('a','b') %}
+<div class="row sc">
+<button aria-label="Decrease {{side|upper}}" onclick="bump('score_{{side}}', -1)">−</button>
+<input type="number" aria-label="Live score {{side|upper}}" id="score_{{side}}" min="0" step="0.01" value="{{'%.2f'|format(s['score_' ~ side]|float)}}">
+<button aria-label="Increase {{side|upper}}" onclick="bump('score_{{side}}', 1)">+</button>
+</div>
+{% endfor %}
+</div>
+</div>
+<button class="primary" onclick="update()">Update live overlay</button>
+<div class="row"><button class="quiet" onclick="updateScores()">Scores only</button>
+<button class="quiet" onclick="clearAll()">Clear overlay</button></div>
 </section>
 </div>
 
-<div id="msg"></div>
-
-<small>
-OBS sources:
-<br>
-/player?a &nbsp; /player?b &nbsp; /score?a &nbsp; /score?b &nbsp; /song &nbsp; /tournament &nbsp; /jack
-</small>
+<footer>
+<div class="tools">
+<button class="quiet" onclick="reloadLists()">Reload files</button>
+<button class="quiet" onclick="importLists()">Import names &amp; songs</button>
+<button class="quiet danger" onclick="resetScores()">Reset all scores &amp; songs</button>
+</div>
+<details><summary>OBS sources</summary>
+{% for path in ('/player?a','/player?b','/score?a','/score?b','/song','/tournament','/jack','/obs','/match') %}
+<a href="{{path}}" target="_blank">{{path}}</a>&nbsp;
+{% endfor %}
+</details>
+<details>
+<summary>Score API endpoints</summary>
+<p>GET <a href="/api/state" target="_blank">/api/state</a> · GET <a href="/api/songs" target="_blank">/api/songs</a> · GET /api/events (SSE)</p>
+<p>POST /api/set (JSON): select a matchup with <code>selected_match_id</code> and send any of
+<code>song1, song2, song3, p1_score1, p1_score2, p1_score3, p2_score1, p2_score2, p2_score3</code>.</p>
+<p>Read-only totals: <code>p1_score</code> (A), <code>p2_score</code> (B). Missing scores and incomplete totals are null.
+Live gameplay uses <code>song, score_a, score_b</code> separately. POST /api/reset-scores clears scores and song selections for <strong>all matches</strong> and the live overlay.</p>
+</details>
+</footer>
 
 <script>
 const ids = ["a", "b", "song", "tournament_type", "score_a", "score_b"];
 
 let selectedMatchId = {{ s.get('selected_match_id', '')|tojson }};
+const results = document.getElementById("results");
+const matchLabel = document.getElementById("matchLabel");
+const scoreInputs = [...results.querySelectorAll('input[type="number"]')];
+const slots = [...results.querySelectorAll('[name="playing"]')];
+
+function selectSlot(slot) {
+    const song = document.getElementById("song").value;
+    const title = el => document.getElementById(`song${el.value}`).value;
+    slot ??= slots.find(el => song && title(el) === song) ||
+             slots.find(el => !title(el) && [1, 2].every(p => !document.getElementById(`p${p}_score${el.value}`).value));
+    for (const el of slots) el.checked = !!selectedMatchId && el === slot;
+    document.getElementById("importRow").hidden = !selectedMatchId || !song;
+    document.getElementById("importLabel").textContent = slot
+        ? `Import into match · Song ${slot.value}` : "Select a match row to import";
+    document.querySelectorAll("#importRow button").forEach(btn => btn.disabled = !slot);
+}
+
+async function importLive(withScores) {
+    const i = results.querySelector(":checked[type=radio]")?.value;
+    const song = document.getElementById("song").value;
+    if (!selectedMatchId || results.disabled || !i || !song) return;
+    const previous = document.getElementById(`song${i}`).value;
+    const data = {selected_match_id: selectedMatchId, [`song${i}`]: song};
+    const changedSong = previous !== song;
+    const scored = [1, 2].some(p => document.getElementById(`p${p}_score${i}`).value !== "");
+    if (withScores) {
+        const a = document.getElementById("score_a");
+        const b = document.getElementById("score_b");
+        if (!a.reportValidity() || !b.reportValidity()) return;
+        if (!a.value || !b.value) return say("Enter both live scores first.");
+        if ((scored || !a.valueAsNumber || !b.valueAsNumber || (previous && changedSong)) &&
+            !confirm(`Save ${a.value} and ${b.value} for Song ${i} of ${matchLabel.textContent}? This replaces the row.`)) return;
+        data[`p1_score${i}`] = a.value;
+        data[`p2_score${i}`] = b.value;
+    } else if (changedSong && (previous || scored) &&
+               !confirm(`Change Song ${i} of ${matchLabel.textContent}? Existing scores will be kept.`)) return;
+    results.disabled = true;
+    try {
+        const st = await post("/api/set", data);
+        if (st.selected_match_id !== selectedMatchId) return;
+        showResults(st);
+        selectSlot(slots[i - 1]);
+        say(`Imported into Song ${i}`);
+    } finally {
+        if (data.selected_match_id === selectedMatchId) results.disabled = false;
+    }
+}
+
+function attachCurrentSong(data) {
+    const slot = slots.find(el => el.checked);
+    const song = document.getElementById("song").value;
+    if (!slot || !song || !selectedMatchId) return;
+    const row = document.getElementById(`song${slot.value}`);
+    if (row.value || [...row.options].every(option => option.value !== song)) return;
+    row.value = song;
+    row.title = row.selectedOptions[0].text;
+    data[row.id] = song;
+    return true;
+}
+
+function syncPlayingSong(data) {
+    const slot = slots.find(el => el.checked);
+    if (!slot) return;
+    const song = document.getElementById(`song${slot.value}`).value;
+    data.song = song;
+    const row = [...document.querySelectorAll(".song-row")].find(el => el.dataset.v === song);
+    pickSong(row, song);
+}
+
+// A suggested row can already be checked, so use click rather than change.
+for (const slot of slots) slot.addEventListener("click", async () => {
+    selectSlot(slot);
+    const data = {selected_match_id: selectedMatchId};
+    attachCurrentSong(data);
+    syncPlayingSong(data);
+    await post("/api/set", data);
+    say(`Song ${slot.value} selected`);
+});
+
+function showResults(st) {
+    const match = st.matches.find(m => m.id === st.selected_match_id);
+    selectedMatchId = st.selected_match_id;
+    results.disabled = !match;
+    const pair = [...document.querySelectorAll(".matchup-pair")].find(b => b.dataset.id === selectedMatchId);
+    document.getElementById("player1").textContent = pair?.dataset.a || "P1";
+    document.getElementById("player2").textContent = pair?.dataset.b || "P2";
+    matchLabel.textContent = match ? `${match.label} · ${pair?.textContent || st.a + " - " + st.b}` : "Select a matchup to enter scores.";
+    for (const input of scoreInputs) input.value = st[input.id] ?? "";
+    updateRunningTotals();
+    results.querySelectorAll("select").forEach((select, i) => {
+        const title = st[select.id];
+        const options = [...select.options].filter(o => o.dataset.title === title);
+        const option = options.find(o => o.dataset.jacket === match?.songs[i].jacket_url) || options[0];
+        if (title && !option) {
+            const extra = new Option(title, title);
+            extra.dataset.title = title;
+            select.add(extra);
+        }
+        select.value = option?.value || title || "";
+        select.title = title || select.options[0].text;
+    });
+    document.querySelectorAll(".matchup-pair").forEach(b => b.setAttribute("aria-pressed", b === pair));
+    selectSlot();
+    filterSongs();
+}
+
+function updateRunningTotals() {
+    for (const p of [1, 2]) {
+        const cells = scoreInputs.filter(el => el.id.startsWith(`p${p}_`) && el.value !== "" && el.validity.valid);
+        const cents = cells.reduce((sum, el) => sum + Math.round(el.valueAsNumber * 100), 0);
+        document.getElementById(`p${p}_score`).value = cells.length ? (cents / 100).toFixed(2) : "";
+    }
+}
+results.addEventListener("input", updateRunningTotals);
+
+results.addEventListener("change", async ({target}) => {
+    if (target.type === "radio") return;
+    if (!target.reportValidity()) return;
+    const value = target.value;
+    const data = {selected_match_id: selectedMatchId, [target.id]: value || null};
+    const playing = slots.find(el => el.checked);
+    if (playing && target.id.endsWith(playing.value)) {
+        if (target.tagName === "SELECT" || (value && attachCurrentSong(data))) syncPlayingSong(data);
+    }
+    const st = await post("/api/set", data);
+    if (st.selected_match_id !== selectedMatchId) return;
+    if (target.tagName === "SELECT") target.title = st[target.id] || target.options[0].text;
+    else if (target.value === value && target !== document.activeElement) target.value = st[target.id] ?? "";
+    say("Match saved");
+});
+
+async function resetMatch() {
+    if (!selectedMatchId || !confirm(`Clear all six scores and three songs for ${matchLabel.textContent}, plus the current live song? Players and other matches will be kept.`)) return;
+    const scores = Object.fromEntries(scoreInputs.map(el => [el.id, null]));
+    const st = await post("/api/set", {
+        selected_match_id: selectedMatchId, ...scores, song1: null, song2: null, song3: null, song: ""
+    });
+    if (st.selected_match_id !== selectedMatchId) return;
+    pickSong(null, "");
+    showResults(st);
+    say("Match scores and songs reset");
+}
+
 function val() {
     const o = {};
     ids.forEach(i => o[i] = document.getElementById(i).value);
@@ -1581,13 +1688,15 @@ function val() {
     return o;
 }
 
-function pickMatchup(button) {
+async function pickMatchup(button) {
     document.getElementById("a").value = button.dataset.a;
     document.getElementById("b").value = button.dataset.b;
     document.getElementById("score_a").value = "0.00";
     document.getElementById("score_b").value = "0.00";
     selectedMatchId = button.dataset.id || "";
-    update();
+    results.disabled = true;
+    const st = await post("/api/set", val());
+    if (st.selected_match_id === selectedMatchId) showResults(st);
 }
 
 function say(t) {
@@ -1596,13 +1705,20 @@ function say(t) {
     setTimeout(() => m.textContent = "", 2000);
 }
 
-async function post(url, body) {
-    const r = await fetch(url, {
+// Save the last edited cell before switching matches or resetting.
+let pending = Promise.resolve();
+function post(url, body) {
+    const operation = pending.then(() => fetch(url, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(body || {})
+    })).then(async r => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || r.statusText);
+        return data;
     });
-    return r.json();
+    pending = operation.catch(err => alert("Not saved: " + err.message));
+    return operation;
 }
 
 async function update() {
@@ -1621,11 +1737,19 @@ function swap() {
     const a = document.getElementById("a");
     const b = document.getElementById("b");
     [a.value, b.value] = [b.value, a.value];
+    deselectMatch();
     update();
 }
 
+function deselectMatch() {
+    showResults({matches: [], selected_match_id: ""});
+}
+for (const id of ["a", "b"]) document.getElementById(id).addEventListener("change", deselectMatch);
+
 async function clearAll() {
+    if (!confirm("Clear the live players, song, round and live scores? Match results will be kept.")) return;
     await post("/api/set", {
+        selected_match_id: "",
         a: "",
         b: "",
         song: "",
@@ -1643,6 +1767,7 @@ function bump(id, d) {
 }
 
 function resetScore() {
+    if (!confirm("Reset both live song scores? Match results will be kept.")) return;
     document.getElementById("score_a").value = 0;
     document.getElementById("score_b").value = 0;
     update();
@@ -1660,9 +1785,9 @@ async function importLists() {
 }
 
 async function resetScores() {
-    if (!confirm("Reset all match and overlay scores? Player names are kept.")) return;
+    if (!confirm("Clear scores and song selections for EVERY match and the live overlay? Player names and the song catalog will be kept.")) return;
     const r = await post("/api/reset-scores", {});
-    say(r.ok ? "All scores reset" : ("Reset failed: " + (r.error || "unknown")));
+    say(r.ok ? "All scores and songs reset" : ("Reset failed: " + (r.error || "unknown")));
     if (r.ok) location.reload();
 }
 
@@ -1679,37 +1804,46 @@ function toggleSongs() {
 
 function filterSongs() {
     const q = document.getElementById("songsearch").value.toLowerCase();
-    document.querySelectorAll(".song_row").forEach(r => {
-        r.style.display = r.dataset.s.includes(q) ? "" : "none";
+    const picker = document.getElementById("songPack");
+    let pack = picker?.value || "";
+    let stage = "";
+    if (pack === "auto") {
+        const match = [...picker.options].find(o => o.value && o.value === selectedMatchId);
+        pack = match?.value || "";
+        stage = pack ? "" : document.getElementById("tournament_type").value;
+        picker.options[0].text = "Auto · " + (match?.text || stage || "All songs");
+    }
+    const allowed = new Set([...(picker?.options || [])]
+        .filter(o => !stage || o.dataset.stage === stage).map(o => o.value));
+    const visible = el => pack ? el.dataset.pack === pack : !stage || allowed.has(el.dataset.pack);
+    results.querySelectorAll("option[data-pack]").forEach(o => o.hidden = !visible(o));
+    document.querySelectorAll(".song-row").forEach(r => {
+        r.style.display = visible(r) && r.dataset.s.includes(q) ? "" : "none";
     });
 }
 
-function pickSong(el) {
-    document.getElementById("song").value = el.dataset.v;
-    document.getElementById("songbtn").innerHTML = el.innerHTML;
-    document.querySelectorAll(".song_row.sel").forEach(r => r.classList.remove("sel"));
-    el.classList.add("sel");
-    document.getElementById("songlist").hidden = true;
+function copyToLive(i) {
+    const song = document.getElementById(`song${i}`).value;
+    const row = [...document.querySelectorAll(".song-row")].find(el => el.dataset.v === song);
+    if (!row) return say(`Choose song ${i} first`);
+    const scores = [1, 2].map(p => document.getElementById(`p${p}_score${i}`));
+    if (!scores.every(el => el.reportValidity())) return;
+    pickSong(row);
+    selectSlot(slots[i - 1]);
+    document.getElementById("score_a").value = Number(scores[0].value).toFixed(2);
+    document.getElementById("score_b").value = Number(scores[1].value).toFixed(2);
+    say(`Song ${i} copied. Click Update live overlay to apply.`);
 }
 
-async function syncFromSheet() {
-    const status = document.getElementById("syncStatus");
-    status.textContent = "syncing…";
-    try {
-        const r = await post("/api/sync/config", { syncNow: true });
-        if (r.syncResult && r.syncResult.ok) {
-            status.textContent = "synced";
-            status.style.color = "#2e7d32";
-            setTimeout(() => { status.textContent = ""; }, 2000);
-            syncMatchupsFromSheet();
-        } else {
-            status.textContent = "failed: " + (r.syncResult && r.syncResult.error ? r.syncResult.error : "unknown");
-            status.style.color = "#c62828";
-        }
-    } catch (e) {
-        status.textContent = "error: " + e.message;
-        status.style.color = "#c62828";
-    }
+function pickSong(el, song = el.dataset.v) {
+    document.getElementById("song").value = song;
+    const button = document.getElementById("songbtn");
+    if (el) button.innerHTML = el.innerHTML;
+    else button.textContent = song || "— no song —";
+    document.querySelectorAll(".song-row.sel").forEach(r => r.classList.remove("sel"));
+    el?.classList.add("sel");
+    document.getElementById("songlist").hidden = true;
+    selectSlot(slots.find(slot => slot.checked));
 }
 
 document.addEventListener("click", e => {
@@ -1718,29 +1852,26 @@ document.addEventListener("click", e => {
 });
 
 const roundOptions = {{ all_rounds|tojson }};
-let _syncVersion = null;
+let matchupVersion = null;
 function renderMatchups(st) {
     const teams = st.teams || [];
     const matches = st.matches || [];
     const ttype = st.tournament_type;
     const rounds = ttype ? roundOptions.filter(([label]) => label === ttype) : roundOptions;
     const byId = {}; teams.forEach(t => { byId[t.id] = t.player_1_name || ""; });
-    const sheetMatchups = st.sheet_matchups || {};
     const collectPairs = (rid) => {
-        let pairs = (sheetMatchups[rid] || []).filter(p => p.a && p.b);
-        if (!pairs.length) {
-            for (const m of matches) {
-                if (m.round !== rid) continue;
-                const a = byId[m.participant_a_id] || "";
-                const b = byId[m.participant_b_id] || "";
-                if (a && b) pairs.push({id: m.id, a, b});
-            }
+        const pairs = [];
+        for (const m of matches) {
+            if (m.round !== rid) continue;
+            const a = byId[m.participant_a_id] || "";
+            const b = byId[m.participant_b_id] || "";
+            if (a && b) pairs.push({id: m.id, a, b});
         }
         return pairs;
     };
     const container = document.getElementById("matchups");
     if (!container) return;
-    container.innerHTML = '<strong>Matchups — click to select</strong>';
+    container.replaceChildren();
     let renderedAny = false;
     const renderRounds = (roundList) => {
         for (const [label, rid] of roundList) {
@@ -1754,8 +1885,9 @@ function renderMatchups(st) {
                 const btn = document.createElement("button");
                 btn.type = "button"; btn.className = "matchup-pair";
                 btn.dataset.id = p.id || "";
+                btn.setAttribute("aria-pressed", p.id === selectedMatchId);
                 btn.dataset.a = p.a; btn.dataset.b = p.b;
-                btn.textContent = p.a + " - " + p.b;
+                btn.textContent = p.a + " vs " + p.b;
                 btn.onclick = () => pickMatchup(btn);
                 container.appendChild(btn);
             }
@@ -1774,33 +1906,216 @@ function renderMatchups(st) {
     }
 }
 async function onTournamentChange() {
-    selectedMatchId = "";
+    deselectMatch();
     const ttype = document.getElementById("tournament_type").value;
     const st = await post("/api/set", { tournament_type: ttype, selected_match_id: "" });
-    _syncVersion = st.version;
+    matchupVersion = st.version;
     renderMatchups(st);
     say("Tournament updated");
 }
-async function syncMatchupsFromSheet(force = false) {
+async function refreshMatchups(force = false) {
     try {
         const st = await (await fetch("/api/state")).json();
         if (st.format !== {{ s.format|tojson }}) { location.reload(); return; }
-        if (!force && _syncVersion === null) { _syncVersion = st.version; return; }
-        if (!force && st.version == _syncVersion) return;
-        _syncVersion = st.version;
+        if (!force && matchupVersion === null) { matchupVersion = st.version; return; }
+        if (!force && st.version == matchupVersion) return;
+        matchupVersion = st.version;
         const sel = document.getElementById("tournament_type");
         if (sel && sel.value !== st.tournament_type) {
             sel.value = st.tournament_type;
+            filterSongs();
         }
         renderMatchups(st);
         if (force) say("Reloaded from database");
     } catch (e) {}
 }
-setInterval(syncMatchupsFromSheet, 1000);
+showResults({{ initial_results|tojson }});
+setInterval(refreshMatchups, 1000);
 </script>
 
 </body>
 </html>"""
+
+
+@app.route("/edit")
+def edit():
+    with lock:
+        snapshot = deepcopy(state)
+    snapshot["songs"] = library or snapshot.get("songs", [])
+    rounds = list(TOURNAMENT_ROUND_MAP.values())
+    snapshot["matches"].sort(key=lambda m: (rounds.index(m["round"]), m["order"]))
+    names = {t["id"]: t["player_1_name"] if snapshot["format"] == "1v1" else t["display_name"]
+             for t in snapshot["teams"]}
+    return render_template_string(EDIT, s=snapshot, names=names)
+
+
+EDIT = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit tournament data</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: auto; max-width: 1320px; padding: 0 20px 40px; background: #f6f5fa; color: #29253a; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+header, .bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+header { position: sticky; top: 0; z-index: 1; padding: 18px 0; background: #f6f5fa; }
+h1, h2 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+h2 { font-size: 16px; }
+a { color: #6044a1; }
+#message { margin-left: auto; color: #5b5076; }
+button { padding: 10px 18px; background: #6b43cb; color: white; border: none; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { background: #dedbe9; color: #655d79; cursor: default; }
+main { display: grid; grid-template-columns: 1fr 2.4fr; gap: 16px; align-items: start; }
+section { min-width: 0; background: white; border: 1px solid #e1dfeb; border-radius: 12px; overflow: auto; }
+.bar { justify-content: space-between; padding: 14px 16px; }
+label { font-weight: 600; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0; border: 1px solid #ebe9f1; }
+th, .name { padding: 9px 12px; }
+th { background: #faf9fc; font-size: 13px; color: #625b76; }
+input, select { font: inherit; color: inherit; border: 0; padding: 10px; background: transparent; width: 100%; min-width: 0; }
+select, #title { width: auto; border: 1px solid #d9d6e4; border-radius: 7px; padding: 7px; max-width: 100%; }
+#title { width: 100%; margin-top: 6px; }
+input[type=number] { min-width: 92px; font-variant-numeric: tabular-nums; appearance: textfield; }
+input:enabled:hover { background: #f6f3ff; }
+input.changed { background: #fff4d5; }
+input:disabled { background: #f7f7fa; }
+:focus-visible { outline: 2px solid #8659dd; outline-offset: -2px; }
+.match { background: #f3effc; color: #543699; font-weight: 600; }
+.match td { padding: 9px 12px; overflow-wrap: anywhere; }
+.match span { float: right; }
+.songs { min-width: 460px; table-layout: fixed; }
+.songs th:first-child { width: 48px; }
+.songs th:nth-last-child(-n+2) { width: 21%; }
+small { color: #655d79; font-weight: 400; }
+@media(max-width: 850px) { main { grid-template-columns: 1fr; } header { gap: 8px; } body { padding: 0 10px; } }
+</style>
+</head>
+<body>
+<form id="sheet" autocomplete="off">
+<header>
+<a href="/">← Admin</a><h1>Edit tournament data</h1>
+<span id="message" role="status">Totals update on save</span>
+<button id="save" disabled>Save changes</button>
+</header>
+<main>
+<section>
+<div class="bar"><label>Tournament name<input id="title" value="{{s.tournament.name}}" required></label></div>
+<div class="bar"><h2>Players</h2><small>{{s.format}} · bracket order</small></div>
+<table>
+<thead><tr><th>Seed</th><th>Player 1</th>{% if s.format == '2v2' %}<th>Player 2</th>{% endif %}</tr></thead>
+<tbody>
+{% for team in s.teams %}
+<tr data-team="{{team.id}}"><th scope="row">{{team.seed}}</th>
+{% for slot in ([1,2] if s.format == '2v2' else [1]) %}
+<td><input aria-label="Seed {{team.seed}} player {{slot}}" name="player_{{slot}}_name" value="{{team['player_' ~ slot ~ '_name']}}"></td>
+{% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</section>
+<section>
+<div class="bar"><h2>Match results</h2>
+<select id="round" aria-label="Filter matches">
+<option value="">All rounds</option>
+{% for rid in s.matches|map(attribute='round')|unique %}
+<option value="{{rid}}">{{rid|replace('_',' ')|capitalize}}</option>
+{% endfor %}
+</select></div>
+<datalist id="catalog">{% for song in s.songs %}<option value="{{song.title}}" data-sid="{{song.sid}}">{{song.type}} {{song.level}}</option>{% endfor %}</datalist>
+<table class="songs">
+<thead><tr><th>#</th><th>Song title</th><th>P1 score</th><th>P2 score</th></tr></thead>
+{% for m in s.matches %}
+{% set ready = m.participant_a_id and m.participant_b_id %}
+<tbody data-match="{{m.id}}" data-round="{{m.round}}">
+<tr class="match"><td colspan="4">
+<span>{% if m.stale_a or m.stale_b %}Stale scores{% elif ready %}{{m.score_a if m.score_a is not none else '—'}} : {{m.score_b if m.score_b is not none else '—'}}{% else %}Awaiting players{% endif %}</span>
+{{m.label}} · {{names.get(m.participant_a_id) or 'TBD'}} vs {{names.get(m.participant_b_id) or 'TBD'}}
+</td></tr>
+{% for song in m.songs %}
+<tr data-jacket="{{song.jacket_url}}">
+<th scope="row">{{loop.index}}</th>
+<td><input list="catalog" aria-label="{{m.label}} song {{loop.index}}" value="{{song.title if song.title != 'Song #' ~ loop.index else ''}}" placeholder="Choose or type a song"></td>
+{% set i = loop.index %}
+{% for side in ('a','b') %}
+{% set score = song['score_' ~ side] %}
+<td><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" aria-label="{{m.label}} song {{i}} {{side|upper}}" value="{{score if score is not none else ''}}" {{'disabled' if not ready}}></td>
+{% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+{% endfor %}
+</table>
+</section>
+</main>
+</form>
+<script>
+const form = document.getElementById("sheet");
+const save = document.getElementById("save");
+const message = document.getElementById("message");
+const round = document.getElementById("round");
+round.onchange = () => {
+    for (const group of document.querySelectorAll("[data-match]"))
+        group.hidden = !!round.value && group.dataset.round !== round.value;
+};
+form.addEventListener("invalid", () => {
+    round.value = "";
+    round.onchange();
+}, true);
+form.oninput = ({target}) => {
+    if (target.tagName !== "INPUT") return;
+    target.classList.toggle("changed", target.value !== target.defaultValue);
+    const count = form.querySelectorAll(".changed").length;
+    save.disabled = !count;
+    message.textContent = count ? `${count} unsaved` : "Totals update on save";
+};
+window.onbeforeunload = e => { if (form.querySelector(".changed")) e.preventDefault(); };
+form.onsubmit = async e => {
+    e.preventDefault();
+    if (save.disabled) return;
+    const data = {expected_version: {{s.version|tojson}}, teams: [], songsUpdate: []};
+    const title = document.getElementById("title");
+    if (title.classList.contains("changed")) data.tournament_name = title.value;
+    for (const tr of form.querySelectorAll("[data-team]:has(.changed)")) {
+        const team = {id: tr.dataset.team};
+        for (const el of tr.querySelectorAll(".changed")) team[el.name] = el.value;
+        data.teams.push(team);
+    }
+    for (const group of form.querySelectorAll("[data-match]:has(.changed)")) {
+        const songs = [...group.querySelectorAll("[data-jacket]")].map(tr => {
+            const [song, a, b] = tr.querySelectorAll("input");
+            let jacket = tr.dataset.jacket;
+            if (song.value !== song.defaultValue) {
+                const entry = [...song.list.options].find(o => o.value === song.value);
+                jacket = entry ? `/jacket/${encodeURIComponent(entry.dataset.sid)}.png` : "";
+            }
+            return {title: song.value, jacket_url: jacket, score_a: a.value, score_b: b.value};
+        });
+        data.songsUpdate.push({matchId: group.dataset.match, songs});
+    }
+    if ([...form.querySelectorAll(".changed")].some(el => !el.value.trim() && el.defaultValue)
+        && !confirm("Save changes including the cleared cells?")) return;
+    save.disabled = true;
+    form.querySelector("main").inert = true;
+    message.textContent = "Saving…";
+    try {
+        const res = await fetch("/api/tournament/update", {
+            method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error);
+        window.onbeforeunload = null;
+        location.reload();
+    } catch (err) {
+        message.textContent = "Not saved: " + err.message;
+        save.disabled = false;
+        form.querySelector("main").inert = false;
+    }
+};
+</script>
+</body></html>"""
 
 
 @app.route("/")
@@ -1812,52 +2127,39 @@ def panel():
     target_rid = TOURNAMENT_ROUND_MAP.get(ttype)
     rounds = [(ttype, target_rid)] if target_rid else all_rounds
     player_by_id = {t["id"]: t.get("player_1_name", "") for t in state.get("teams", [])}
-    sheet_matchups = state.get("sheet_matchups") or {}
 
     def collect_matchups(round_list):
         out = []
         for label, round_id in round_list:
-            pairs = [p for p in sheet_matchups.get(round_id, []) if p.get("a") and p.get("b")]
-            if not pairs:
-                for match in state.get("matches", []):
-                    if match.get("round") != round_id:
-                        continue
-                    a = player_by_id.get(match.get("participant_a_id"), "")
-                    b = player_by_id.get(match.get("participant_b_id"), "")
-                    if a and b:
-                        pairs.append({"id": match.get("id", ""), "a": a, "b": b})
+            pairs = []
+            for match in state.get("matches", []):
+                if match.get("round") != round_id:
+                    continue
+                a = player_by_id.get(match.get("participant_a_id"), "")
+                b = player_by_id.get(match.get("participant_b_id"), "")
+                if a and b:
+                    pairs.append({"id": match.get("id", ""), "a": a, "b": b})
             if pairs:
                 out.append((label, pairs))
         return out
 
     matchups = collect_matchups(rounds)
 
-    songs = []
-    for raw in read_lines(SONGS_FILE):
-        name, artist, song_type, level, sid = parse_song(raw)
-        songs.append({
-            "raw": raw,
-            "name": name,
-            "artist": artist,
-            "type": song_type,
-            "level": level,
-            "sid": sid,
-            "jacket": bool(
-                sid.isalnum()
-                and os.path.isfile(os.path.join(JACKETS_DIR, f"{sid}.png"))
-            ),
-        })
-
+    songs = library
     cur = next((e for e in songs if e["raw"] == state.get("song")), None)
+    if not cur and state.get("song"):
+        cur = next((e for e in songs if e["title"] == parse_song(state["song"])[0]), None)
 
     return render_template_string(
         PANEL,
         names=names,
         matchups=matchups,
         songs=songs,
+        packs={e["pack"]: e for e in songs if e["pack"]},
         cur=cur,
         tournaments=[label for label, _ in all_rounds],
         all_rounds=all_rounds,
+        initial_results={**result_fields(), "matches": [m for m in state["matches"] if m["id"] == state.get("selected_match_id")], "a": state["a"], "b": state["b"]},
         s=state,
     )
 
@@ -1869,8 +2171,51 @@ def panel():
 @app.route("/api/set", methods=["POST"])
 def api_set():
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify(error="Expected a JSON object."), 400
+    if "p1_score" in data or "p2_score" in data:
+        return jsonify(error="Totals are read-only."), 400
 
     with lock:
+        active_match_id = data.get("selected_match_id", state.get("selected_match_id", ""))
+        match = next((m for m in state["matches"] if m["id"] == active_match_id), None)
+        if active_match_id != "" and not match:
+            return jsonify(error="Unknown selected_match_id."), 400
+        edits = data.keys() & RESULT_INPUTS
+        if edits:
+            if not match:
+                return jsonify(error="Select a match first."), 400
+            if any(key.startswith("p") for key in edits) and not all(
+                match[f"participant_{side}_id"] for side in ("a", "b")
+            ):
+                return jsonify(error="Both competitors must be known before scoring."), 409
+            songs = deepcopy(match["songs"])
+            for i, row in enumerate(songs, 1):
+                name = f"song{i}"
+                if name in data:
+                    title = "" if data[name] is None else data[name]
+                    if not isinstance(title, str):
+                        return jsonify(error=f"Invalid {name}."), 400
+                    row["title"] = title.strip() or f"Song #{i}"
+                    row["jacket_url"] = ""
+                    for entry in library or state.get("songs", []):
+                        if title in (entry["raw"], entry["title"]):
+                            row["title"] = entry["title"]
+                            row["jacket_url"] = f"/jacket/{quote(entry['sid'])}.png"
+                            break
+                for player, side in ((1, "a"), (2, "b")):
+                    key = f"p{player}_score{i}"
+                    if key in data:
+                        try:
+                            row[f"score_{side}"] = song_score(data[key])
+                        except ValueError as exc:
+                            return jsonify(error=f"{key}: {exc}"), 400
+            match["songs"] = songs
+            if any(key.startswith("p") for key in edits):
+                match["score_a"] = match["score_b"] = None
+            match["updated_at"] = _now_iso()
+            state.update(recalculate_tournament(state))
+
         for k in ("a", "b", "song", "selected_match_id"):
             if k in data:
                 state[k] = str(data[k])
@@ -1879,31 +2224,7 @@ def api_set():
             label = str(data.get("tournament_type", data.get("tournament", "")))
             state["tournament_type"] = stage_label(label, state["format"])
 
-        def _resolve_active_match_id():
-            mid = state.get("selected_match_id") or ""
-            if mid and (mid, "a") in MATCH_SCORE_CELLS:
-                return mid
-            rid = TOURNAMENT_ROUND_MAP.get(state.get("tournament_type", ""))
-            pa, pb = state.get("a", ""), state.get("b", "")
-            if pa and pb:
-                sm = state.get("sheet_matchups") or {}
-                search_rids = [rid] if rid else []
-                for r_key in ("round_of_16", "quarterfinal", "semifinal", "final"):
-                    if r_key not in search_rids:
-                        search_rids.append(r_key)
-                for r_key in search_rids:
-                    for p in sm.get(r_key, []):
-                        if p.get("a") == pa and p.get("b") == pb:
-                            return p.get("id", "")
-                by_id = {t["id"]: t.get("player_1_name", "") for t in state.get("teams", [])}
-                for r_key in search_rids:
-                    for m in state.get("matches", []):
-                        if m.get("round") == r_key and by_id.get(m.get("participant_a_id")) == pa and by_id.get(m.get("participant_b_id")) == pb:
-                            return m.get("id", "")
-            return ""
-
-        active_match_id = _resolve_active_match_id()
-        score_updated = False
+        # Main gameplay scores are independent of the three-song bracket.
         for k in ("score_a", "score_b"):
             if k in data:
                 try:
@@ -1913,45 +2234,29 @@ def api_set():
                     state[k] = str(max(Decimal(0), score).quantize(Decimal("0.01")))
                 except (TypeError, ValueError, InvalidOperation):
                     state[k] = "0.00"
-                side = "a" if k == "score_a" else "b"
-                if active_match_id:
-                    m = next((x for x in state.get("matches", []) if x["id"] == active_match_id), None)
-                    if m:
-                        m[f"score_{side}"] = float(state[k]) if state[k] != "0.00" else None
-                        score_updated = True
-                if state["sync"]["mode"] == "sheet":
-                    cell = MATCH_SCORE_CELLS.get((active_match_id, side)) if active_match_id else OVERLAY_SCORE_CELLS.get(k)
-                    if cell:
-                        try:
-                            write_cell(cell, state[k] if state[k] != "0.00" else "")
-                        except Exception as exc:
-                            print(f"[sheet write] Failed to write {k}={state[k]} to {cell}: {exc}")
-
-        if score_updated:
-            recalculated = recalculate_tournament(state, clear_stale_scores=False)
-            state["teams"] = recalculated["teams"]
-            state["matches"] = recalculated["matches"]
-            state["tournament"] = recalculated["tournament"]
 
         state["version"] += 1
         save_state()
+        response = jsonify({**state, **result_fields()})
 
     broadcast_state("state")
-    return jsonify(state)
+    return response
 
 
 @app.route("/api/reload", methods=["POST"])
 def api_reload():
     with lock:
+        refresh_songs()
         state["version"] += 1
         save_state()
 
+    broadcast_state("state")
     return jsonify(ok=True)
 
 
 @app.route("/api/import", methods=["POST"])
 def api_import():
-    """Reimport names from names.txt and songs from songs.txt into the database/state."""
+    """Reimport names and the linked song library into the database/state."""
     fmt = state.get("format", FORMAT_1V1)
     imported_names = 0
     imported_songs = 0
@@ -1977,21 +2282,7 @@ def api_import():
                         imported_names += 1
 
         # ---- songs -> songs catalog ----
-        songs = []
-        for raw in read_lines(SONGS_FILE):
-            name, artist, song_type, level, sid = parse_song(raw)
-            if not name:
-                continue
-            songs.append({
-                "title": name,
-                "artist": artist,
-                "type": song_type,
-                "level": level,
-                "sid": sid,
-                "raw": raw,
-            })
-            imported_songs += 1
-        state["songs"] = songs
+        imported_songs = refresh_songs()
 
         recalculated = recalculate_tournament(state, clear_stale_scores=False)
         state.clear()
@@ -2005,13 +2296,18 @@ def api_import():
 
 @app.route("/api/reset-scores", methods=["POST"])
 def api_reset_scores():
-    """Reset every match score (and overlay scores) to blank, keeping player names."""
+    """Clear all match and overlay scores and song selections, keeping players and the catalog."""
     with lock:
         nxt = deepcopy(state)
+        nxt["song"] = ""
         nxt["score_a"] = "0.00"
         nxt["score_b"] = "0.00"
         winner_key = "winner_player_id" if nxt.get("format", FORMAT_1V1) == FORMAT_1V1 else "winner_team_id"
         for m in nxt.get("matches", []):
+            for i, row in enumerate(m["songs"], 1):
+                row["title"] = f"Song #{i}"
+                row["jacket_url"] = ""
+                row["score_a"] = row["score_b"] = None
             m["score_a"] = None
             m["score_b"] = None
             m["owner_a_team_id"] = m.get("participant_a_id")
@@ -2035,7 +2331,7 @@ def api_reset_scores():
 
 @app.route("/api/state")
 def api_state():
-    return jsonify(state)
+    return jsonify(build_public_payload())
 
 
 # ============================================================
@@ -2243,11 +2539,13 @@ def song():
 
 @app.route("/jack")
 def jack():
-    _, _, _, _, sid = parse_song(state["song"])
+    title, _, _, _, sid = parse_song(state["song"])
+    if sid.isdigit() and pack_jackets:
+        sid = next((e["sid"] for e in library if e["title"] == title), sid)
 
     if (
         sid.isalnum()
-        and os.path.isfile(os.path.join(JACKETS_DIR, f"{sid}.png"))
+        and (f"{sid}.png" in pack_jackets or os.path.isfile(os.path.join(JACKETS_DIR, f"{sid}.png")))
     ):
         body = Markup(
             '<img src="/jacket/{}.png" '
@@ -2284,6 +2582,9 @@ def jack():
 
 @app.route("/jacket/<path:filename>")
 def jacket(filename):
+    image = pack_jackets.get(filename)
+    if image:
+        return send_from_directory(image.parent, image.name)
     return send_from_directory(JACKETS_DIR, filename)
 
 
@@ -2371,17 +2672,7 @@ def api_events():
             _sse_clients.add(q_)
 
         try:
-            init_payload = {
-                **state,
-                "syncStatus": {
-                    **_sync_runtime,
-                    "mode": state["sync"]["mode"],
-                    "sheet_url": state["sync"]["sheet_url"],
-                    "spreadsheet_id": state["sync"]["spreadsheet_id"],
-                    "gid": state["sync"]["gid"],
-                    "poll_interval_ms": state["sync"]["poll_interval_ms"],
-                },
-            }
+            init_payload = build_public_payload()
             init_frame = f"event: state\ndata: {json.dumps(init_payload)}\n\n"
             yield init_frame.encode("utf-8")
 
@@ -2405,57 +2696,18 @@ def api_events():
 
 
 # ============================================================
-# LEADERBOARD: SYNC CONFIG
-# ============================================================
-
-@app.route("/api/sync/config", methods=["POST"])
-def api_sync_config():
-    data = request.get_json(silent=True) or {}
-
-    with lock:
-        sync = deepcopy(state["sync"])
-        if "mode" in data:
-            if data["mode"] == "sheet":
-                return jsonify(error="Google Sheets sync is disabled; using local database (data.db)."), 400
-            if data["mode"] != "manual":
-                return jsonify(error='mode must be "manual".'), 400
-            sync["mode"] = "manual"
-        if "sheet_url" in data:
-            parsed = parse_sheet_url(data["sheet_url"])
-            if not parsed:
-                return jsonify(error="Invalid Google Sheets URL or Spreadsheet ID."), 400
-            sync["sheet_url"] = parsed["normalized_url"]
-            sync["spreadsheet_id"] = parsed["spreadsheet_id"]
-            sync["gid"] = parsed["gid"]
-        if "poll_interval_ms" in data:
-            ms = float(data["poll_interval_ms"])
-            if ms < 1000 or ms > 30000:
-                return jsonify(error="poll_interval_ms must be between 1000 and 30000."), 400
-            sync["poll_interval_ms"] = round(ms)
-
-        state["sync"] = sync
-        if sync["mode"] == "manual":
-            _sync_runtime["status"] = "manual"
-            _sync_runtime["lastError"] = None
-        save_state()
-
-    _poller_wake.set()
-    if data.get("syncNow"):
-        return jsonify(error="Google Sheets sync is disabled; using local database (data.db)."), 400
-
-    broadcast_state("state")
-    return jsonify(build_public_payload())
-
-
-# ============================================================
 # LEADERBOARD: TOURNAMENT UPDATE / RESET
 # ============================================================
 
 @app.route("/api/tournament/update", methods=["POST"])
 def api_tournament_update():
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify(error="Expected a JSON object."), 400
 
     with lock:
+        if "expected_version" in data and data["expected_version"] != state["version"]:
+            return jsonify(error="Data changed. Reload and review before editing again."), 409
         nxt = deepcopy(state)
 
         if "tournament_name" in data:
@@ -2479,22 +2731,7 @@ def api_tournament_update():
                 )
                 nxt["teams"] = create_initial_teams(new_format)
                 nxt["matches"] = create_initial_matches(new_format)
-                nxt["sync"]["gid"] = "16001" if new_format == FORMAT_1V1 else "0"
-                nxt["sync"]["sheet_url"] = (
-                    DEFAULT_SHEET_URL_1V1 if new_format == FORMAT_1V1 else DEFAULT_SHEET_URL_2V2
-                )
-
-        has_edits = any(k in data for k in ("teams", "matches", "player", "score"))
-        if has_edits and nxt["sync"]["mode"] == "sheet":
-            # Structural edits (teams/players) require manual mode.
-            if any(k in data for k in ("teams", "player")):
-                if data.get("switchToManual"):
-                    nxt["sync"]["mode"] = "manual"
-                else:
-                    return jsonify(
-                        error="Currently syncing live from Google Sheet. Switch to Local Organizer mode to edit teams/players directly."
-                    ), 409
-            # Score/match edits are allowed in sheet mode; written back to sheet below.
+                nxt["selected_match_id"] = ""
 
         if "player" in data and data["player"] is not None:
             p = data["player"]
@@ -2506,6 +2743,8 @@ def api_tournament_update():
 
         if isinstance(data.get("teams"), list):
             for item in data["teams"]:
+                if not isinstance(item, dict):
+                    return jsonify(error="Invalid team update."), 400
                 team = next((t for t in nxt["teams"] if t["id"] == item.get("id")), None)
                 if not team:
                     return jsonify(error=f'Unknown team ID: {item.get("id")}'), 400
@@ -2523,18 +2762,14 @@ def api_tournament_update():
             parsed = parse_score_input(sc.get("value"))
             if not parsed["valid"]:
                 return jsonify(error=parsed["error"]), 400
+            if has_song_scores(match):
+                return jsonify(error="Edit individual song scores, not calculated totals."), 409
+            match["status"] = "pending"
             match[f"score_{side}"] = parsed["value"]
             match[f"owner_{side}_team_id"] = match[f"participant_{side}_id"]
             match[f"stale_{side}"] = False
             match[f"stale_notice_{side}"] = None
             match["updated_at"] = _now_iso()
-            if nxt["sync"]["mode"] == "sheet":
-                cell = MATCH_SCORE_CELLS.get((match["id"], side))
-                if cell:
-                    try:
-                        write_cell(cell, parsed["value"] if parsed["value"] is not None else "")
-                    except Exception as exc:
-                        match[f"stale_notice_{side}"] = f"Sheet write failed: {exc}"
 
         if isinstance(data.get("matches"), list):
             for item in data["matches"]:
@@ -2544,60 +2779,52 @@ def api_tournament_update():
                 for side in ("a", "b"):
                     k = f"score_{side}"
                     if k in item:
+                        if has_song_scores(match):
+                            return jsonify(error="Edit individual song scores, not calculated totals."), 409
                         parsed = parse_score_input(item[k])
                         if not parsed["valid"]:
                             return jsonify(error=f"{match['label']} Side {side.upper()}: {parsed['error']}"), 400
+                        match["status"] = "pending"
                         match[k] = parsed["value"]
                         match[f"owner_{side}_team_id"] = match[f"participant_{side}_id"]
                         match[f"stale_{side}"] = False
                         match[f"stale_notice_{side}"] = None
-                        if nxt["sync"]["mode"] == "sheet":
-                            cell = MATCH_SCORE_CELLS.get((match["id"], side))
-                            if cell:
-                                try:
-                                    write_cell(cell, parsed["value"] if parsed["value"] is not None else "")
-                                except Exception as exc:
-                                    match[f"stale_notice_{side}"] = f"Sheet write failed: {exc}"
                 match["updated_at"] = _now_iso()
 
-        if "songsUpdate" in data and data["songsUpdate"] is not None:
-            su = data["songsUpdate"]
+        updates = data.get("songsUpdate")
+        if updates is None:
+            updates = []
+        if not isinstance(updates, list):
+            updates = [updates]
+        for su in updates:
+            if not isinstance(su, dict):
+                return jsonify(error="Invalid song update."), 400
             match = next((m for m in nxt["matches"] if m["id"] == su.get("matchId")), None)
             songs = su.get("songs")
             if not match or not isinstance(songs, list) or len(songs) != 3:
                 return jsonify(error="songsUpdate requires matchId and exactly 3 songs."), 400
-            sum_a, sum_b, has_a, has_b = 0.0, 0.0, False, False
             cleaned = []
             for idx, s in enumerate(songs):
-                s = s or {}
-                pa = parse_score_input(s.get("score_a"))
-                pb = parse_score_input(s.get("score_b"))
-                if not pa["valid"]:
-                    return jsonify(error=f"Song #{idx + 1} Side A: {pa['error']}"), 400
-                if not pb["valid"]:
-                    return jsonify(error=f"Song #{idx + 1} Side B: {pb['error']}"), 400
-                if pa["value"] is not None:
-                    sum_a += pa["value"]
-                    has_a = True
-                if pb["value"] is not None:
-                    sum_b += pb["value"]
-                    has_b = True
+                if not isinstance(s, dict):
+                    return jsonify(error=f"Invalid song #{idx + 1}."), 400
+                try:
+                    a = song_score(s.get("score_a"))
+                    b = song_score(s.get("score_b"))
+                except ValueError as exc:
+                    return jsonify(error=f"Song #{idx + 1}: {exc}"), 400
                 cleaned.append({
                     "title": sanitize_player_name(s.get("title")) or f"Song #{idx + 1}",
                     "jacket_url": s["jacket_url"].strip()[:500] if isinstance(s.get("jacket_url"), str) else "",
-                    "score_a": pa["value"],
-                    "score_b": pb["value"],
+                    "score_a": a,
+                    "score_b": b,
                 })
+            changed_scores = any(old[key] != new[key] for old, new in zip(match["songs"], cleaned)
+                                 for key in ("score_a", "score_b"))
             match["songs"] = cleaned
-            if su.get("applyTotal") and nxt["sync"]["mode"] == "manual":
-                match["score_a"] = (int(sum_a) if sum_a.is_integer() else sum_a) if has_a else None
-                match["score_b"] = (int(sum_b) if sum_b.is_integer() else sum_b) if has_b else None
-                match["owner_a_team_id"] = match["participant_a_id"]
-                match["owner_b_team_id"] = match["participant_b_id"]
-                match["stale_a"] = False
-                match["stale_b"] = False
-                match["stale_notice_a"] = None
-                match["stale_notice_b"] = None
+            if has_song_scores(match) and not (match["participant_a_id"] and match["participant_b_id"]):
+                return jsonify(error="Both competitors must be known before scoring."), 409
+            if changed_scores:
+                match["score_a"] = match["score_b"] = None
             match["updated_at"] = _now_iso()
 
         if "clearNotice" in data and data["clearNotice"] is not None:
@@ -2611,17 +2838,16 @@ def api_tournament_update():
                             match[f"stale_{side}"] = False
                         match[f"stale_notice_{side}"] = None
 
-        prev_mode = state["sync"]["mode"]
-        recalculated = recalculate_tournament(nxt, clear_stale_scores=nxt["sync"]["mode"] == "manual")
+        recalculated = recalculate_tournament(nxt, clear_stale_scores=True)
+        recalculated["version"] = state["version"] + 1
+        try:
+            sync_state_to_db(recalculated)
+        except sqlite3.Error:
+            return jsonify(error="Could not write to SQLite. Retry the save."), 503
         state.clear()
         state.update(recalculated)
-        if state["sync"]["mode"] == "manual":
-            _sync_runtime["status"] = "manual"
-            _sync_runtime["lastError"] = None
-        save_state()
+        save_state(mirror_only=True)
 
-    if prev_mode != state["sync"]["mode"]:
-        _poller_wake.set()
     broadcast_state("state")
     return jsonify(build_public_payload())
 
@@ -2631,18 +2857,12 @@ def api_tournament_reset():
     data = request.get_json(silent=True) or {}
 
     with lock:
-        if state["sync"]["mode"] == "sheet" and not data.get("switchToManual"):
-            return jsonify(error="Switch to Local Organizer mode to reset scores locally."), 409
-
         fresh = create_default_tournament_state()
-        fresh["sync"] = {**state["sync"], "mode": "manual"}
         if data.get("keepPlayers"):
             fresh["teams"] = deepcopy(state["teams"])
         recalculated = recalculate_tournament(fresh, clear_stale_scores=True)
         state.clear()
         state.update(recalculated)
-        _sync_runtime["status"] = "manual"
-        _sync_runtime["lastError"] = None
         save_state()
 
     _poller_wake.set()
@@ -2670,129 +2890,33 @@ def api_quick_update():
         return jsonify(error=parsed["error"]), 400
 
     with lock:
-        if state["sync"]["mode"] == "sheet":
-            # Allow score edits; write back to sheet below.
-            pass
-
         nxt = deepcopy(state)
         match_id = nxt["tournament"].get("spotlight_match_id")
         match = next((m for m in nxt["matches"] if m["id"] == match_id), None)
         if not match:
             return jsonify(error="Spotlight match not found."), 400
 
+        if has_song_scores(match):
+            return jsonify(error="Edit individual song scores, not calculated totals."), 409
+        match["status"] = "pending"
         match[f"score_{player}"] = parsed["value"]
         match[f"owner_{player}_team_id"] = match.get(f"participant_{player}_id")
         match[f"stale_{player}"] = False
         match[f"stale_notice_{player}"] = None
         match["updated_at"] = _now_iso()
-        if state["sync"]["mode"] == "sheet":
-            cell = MATCH_SCORE_CELLS.get((match_id, player))
-            if cell:
-                try:
-                    write_cell(cell, parsed["value"] if parsed["value"] is not None else "")
-                except Exception as exc:
-                    match[f"stale_notice_{player}"] = f"Sheet write failed: {exc}"
-
-        prev_mode = state["sync"]["mode"]
-        recalculated = recalculate_tournament(nxt, clear_stale_scores=nxt["sync"]["mode"] == "manual")
+        recalculated = recalculate_tournament(nxt, clear_stale_scores=True)
+        recalculated["version"] = state["version"] + 1
         state.clear()
         state.update(recalculated)
-        if state["sync"]["mode"] == "manual":
-            _sync_runtime["status"] = "manual"
-            _sync_runtime["lastError"] = None
         save_state()
 
-    if prev_mode != state["sync"]["mode"]:
-        _poller_wake.set()
     broadcast_state("state")
     return jsonify(build_public_payload())
 
 
-# ============================================================
-# GOOGLE SHEETS SYNC LOOP
-# ============================================================
-
-def sync_from_google_sheet(*, force_broadcast: bool = False) -> dict:
-    with lock:
-        if state["sync"]["mode"] != "sheet":
-            return {"ok": True, "skipped": True}
-        export_url = build_csv_export_url(state["sync"]["spreadsheet_id"], state["sync"]["gid"])
-
-    try:
-        req = urllib.request.Request(
-            export_url,
-            headers={"Cache-Control": "no-cache", "Pragma": "no-cache"},
-        )
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            status_code = getattr(resp, "status", 200)
-            if status_code >= 400:
-                raise RuntimeError(
-                    f"Google Sheet HTTP {status_code}: Make sure the sheet is shared as \"Anyone with the link can view\"."
-                )
-            csv_text = resp.read().decode("utf-8-sig")
-
-        if re.match(r"^\s*<!doctype html", csv_text, re.I) or re.search(r"<html", csv_text[:200], re.I):
-            raise RuntimeError(
-                'Google Sheet returned HTML login page instead of CSV. Share sheet as "Anyone with the link can view".'
-            )
-
-        extracted = extract_inputs_from_csv(csv_text)
-
-        with lock:
-            prev_sig = get_state_signature(state)
-            prev_status = _sync_runtime["status"]
-            prev_error = _sync_runtime["lastError"]
-            prev_warnings = list(_sync_runtime["warnings"])
-
-            next_state = apply_sheet_inputs_to_state(state, extracted)
-            next_sig = get_state_signature(next_state)
-
-            now = _now_iso()
-            _sync_runtime["status"] = "connected"
-            _sync_runtime["lastSyncAt"] = now
-            _sync_runtime["lastError"] = None
-            _sync_runtime["warnings"] = extracted["warnings"]
-
-            data_changed = (
-                prev_sig != next_sig
-                or state.get("sheet_matchups") != next_state.get("sheet_matchups")
-            )
-            if data_changed:
-                state.clear()
-                state.update(next_state)
-                _sync_runtime["lastChangedAt"] = now
-                save_state()
-
-            should_broadcast = (
-                force_broadcast
-                or data_changed
-                or prev_status != "connected"
-                or prev_error is not None
-                or prev_warnings != extracted["warnings"]
-            )
-
-        if should_broadcast:
-            broadcast_state("state")
-        return {"ok": True, "changed": data_changed, "warnings": extracted["warnings"]}
-
-    except urllib.error.HTTPError as err:
-        err_msg = f"Google Sheet HTTP {err.code}: Make sure the sheet is shared as \"Anyone with the link can view\"."
-    except TimeoutError:
-        err_msg = "Google Sheet sync timed out (8s)."
-    except Exception as exc:
-        err_msg = str(exc) or "Failed to fetch Google Sheet."
-
-    with lock:
-        changed = _sync_runtime["status"] != "error" or _sync_runtime["lastError"] != err_msg
-        _sync_runtime["status"] = "error"
-        _sync_runtime["lastError"] = err_msg
-    if force_broadcast or changed:
-        broadcast_state("state")
-    return {"ok": False, "error": err_msg}
-
-
 def _overlay_signature(s: dict) -> tuple:
     return (
+        s.get("selected_match_id", ""),
         s.get("a", ""),
         s.get("b", ""),
         s.get("song", ""),
@@ -2805,31 +2929,16 @@ def _overlay_signature(s: dict) -> tuple:
 
 def sync_from_db_if_changed() -> bool:
     """Reload state from data.db if an external process (e.g. sqlite MCP) modified it."""
-    db_state = load_state_from_db()
-    if db_state is None:
-        return False
     with lock:
+        db_state = load_state_from_db()
+        if db_state is None:
+            return False
         if _overlay_signature(db_state) == _overlay_signature(state):
             return False
         db_state["version"] = int(state.get("version", 0)) + 1
         state.clear()
         state.update(db_state)
-        payload = {
-            "a": state.get("a", ""),
-            "b": state.get("b", ""),
-            "song": state.get("song", ""),
-            "tournament_type": state.get("tournament_type", ""),
-            "tournament": state.get("tournament", {}),
-            "format": state.get("format", FORMAT_1V1),
-            "score_a": state.get("score_a", "0.00"),
-            "score_b": state.get("score_b", "0.00"),
-            "version": state.get("version", 0),
-            "sync": state.get("sync", {}),
-            "teams": state.get("teams", []),
-            "matches": state.get("matches", []),
-        }
-        with open(STATE_FILE, "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False, indent=2)
+        save_state(mirror_only=True)
     broadcast_state("state")
     return True
 
@@ -2880,22 +2989,7 @@ def current_player_names():
 @app.route("/api/songs")
 def api_songs():
     """Return parsed song list for overlay song selection."""
-    songs = []
-    for raw in read_lines(SONGS_FILE):
-        name, artist, song_type, level, sid = parse_song(raw)
-        songs.append({
-            "raw": raw,
-            "name": name,
-            "artist": artist,
-            "type": song_type,
-            "level": level,
-            "sid": sid,
-            "jacket": bool(
-                sid.isalnum()
-                and os.path.isfile(os.path.join(JACKETS_DIR, f"{sid}.png"))
-            ),
-        })
-    return jsonify(songs)
+    return jsonify([{**e, "name": e["title"]} for e in library])
 
 
 # ============================================================
@@ -2906,14 +3000,7 @@ def build_public_payload() -> dict:
     with lock:
         return {
             **state,
-            "syncStatus": {
-                **_sync_runtime,
-                "mode": state["sync"]["mode"],
-                "sheet_url": state["sync"]["sheet_url"],
-                "spreadsheet_id": state["sync"]["spreadsheet_id"],
-                "gid": state["sync"]["gid"],
-                "poll_interval_ms": state["sync"]["poll_interval_ms"],
-            },
+            **result_fields(),
         }
 
 

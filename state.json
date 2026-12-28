@@ -1,110 +1,104 @@
 {
-  "a": "Golden",
-  "b": "Docfan",
-  "song": "迷える音色は恋の唄 - Artist Name - STD - 12 - 5",
+  "a": "ayameru~",
+  "b": "nicamoq",
+  "song": "",
+  "selected_match_id": "r16_2",
   "tournament_type": "",
   "tournament": {
     "id": "tourney_1",
     "name": "1v1 SCOREBOARD",
     "subtitle": "16-Player 1v1 Single-Elimination Tournament",
-    "status": "pending",
+    "status": "in_progress",
     "champion_team_id": null,
     "spotlight_match_id": "qf_1",
     "format": "1v1",
-    "created_at": "2026-12-17T06:39:03.734704Z",
-    "updated_at": "2026-12-17T06:41:28.796412Z",
+    "created_at": "2026-12-25T09:37:09.886882Z",
+    "updated_at": "2026-12-25T09:37:09.890143Z",
     "champion_player_id": null
   },
   "format": "1v1",
   "score_a": "0.00",
   "score_b": "0.00",
-  "version": 77,
-  "sync": {
-    "mode": "manual",
-    "sheet_url": "https://docs.google.com/spreadsheets/d/17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8/edit?gid=16001#gid=16001",
-    "spreadsheet_id": "17t7g0L_Vx0Z8eIaB1go_jHF89qp7bvTRCj3-qsOrmF8",
-    "gid": "16001",
-    "poll_interval_ms": 1500
-  },
+  "version": 191,
   "teams": [
     {
       "id": "team_1",
       "seed": 1,
-      "player_1_name": "jealousy",
+      "player_1_name": "Golden",
       "player_2_name": "",
-      "display_name": "jealousy & TBD",
+      "display_name": "Golden & TBD",
       "short_name": "Team 1"
     },
     {
       "id": "team_2",
       "seed": 2,
-      "player_1_name": "succheol",
+      "player_1_name": "FISHHANE",
       "player_2_name": "",
-      "display_name": "succheol & TBD",
+      "display_name": "FISHHANE & TBD",
       "short_name": "Team 2"
     },
     {
       "id": "team_3",
       "seed": 3,
-      "player_1_name": "HgbcLG",
+      "player_1_name": "ayameru~",
       "player_2_name": "",
-      "display_name": "HgbcLG & TBD",
+      "display_name": "ayameru~ & TBD",
       "short_name": "Team 3"
     },
     {
       "id": "team_4",
       "seed": 4,
-      "player_1_name": "Golden",
+      "player_1_name": "nicamoq",
       "player_2_name": "",
-      "display_name": "Golden & TBD",
+      "display_name": "nicamoq & TBD",
       "short_name": "Team 4"
     },
     {
       "id": "team_5",
       "seed": 5,
-      "player_1_name": "Mika",
+      "player_1_name": "Anathema",
       "player_2_name": "",
-      "display_name": "Mika & TBD",
+      "display_name": "Anathema & TBD",
       "short_name": "Team 5"
     },
     {
       "id": "team_6",
       "seed": 6,
-      "player_1_name": "Mcdonald",
+      "player_1_name": "Kiyoko",
       "player_2_name": "",
-      "display_name": "Mcdonald & TBD",
+      "display_name": "Kiyoko & TBD",
       "short_name": "Team 6"
     },
     {
       "id": "team_7",
       "seed": 7,
-      "player_1_name": "FISHHANE",
+      "player_1_name": "Mika",
       "player_2_name": "",
-      "display_name": "FISHHANE & TBD",
+      "display_name": "Mika & TBD",
       "short_name": "Team 7"
     },
     {
       "id": "team_8",
       "seed": 8,
-      "player_1_name": "nicamoq",
+      "player_1_name": "oye",
       "player_2_name": "",
-      "display_name": "nicamoq & TBD",
+      "display_name": "oye & TBD",
       "short_name": "Team 8"
     },
     {
       "id": "team_9",
       "seed": 9,
-      "player_1_name": "Tanupi",
+      "player_1_name": "MDucky",
       "player_2_name": "",
-      "display_name": "Tanupi & TBD",
+      "display_name": "MDucky & TBD",
       "short_name": "Team 9"
     },
     {
       "id": "team_10",
       "seed": 10,
-      "player_1_name": "oye",
+      "player_1_name": "Tanupi",
       "player_2_name": "",
-      "display_name": "oye & TBD",
+      "display_name": "Tanupi & TBD",
       "short_name": "Team 10"
     },
     {
@@ -118,41 +112,41 @@
     {
       "id": "team_12",
       "seed": 12,
-      "player_1_name": "ayameru~",
+      "player_1_name": "Docfan",
       "player_2_name": "",
-      "display_name": "ayameru~ & TBD",
+      "display_name": "Docfan & TBD",
       "short_name": "Team 12"
     },
     {
       "id": "team_13",
       "seed": 13,
-      "player_1_name": "Docfan",
+      "player_1_name": "Mcdonald",
       "player_2_name": "",
-      "display_name": "Docfan & TBD",
+      "display_name": "Mcdonald & TBD",
       "short_name": "Team 13"
     },
     {
       "id": "team_14",
       "seed": 14,
-      "player_1_name": "Anathema",
+      "player_1_name": "jealousy",
       "player_2_name": "",
-      "display_name": "Anathema & TBD",
+      "display_name": "jealousy & TBD",
       "short_name": "Team 14"
     },
     {
       "id": "team_15",
       "seed": 15,
-      "player_1_name": "MDucky",
+      "player_1_name": "HgbcLg",
       "player_2_name": "",
-      "display_name": "MDucky & TBD",
+      "display_name": "HgbcLg & TBD",
       "short_name": "Team 15"
     },
     {
       "id": "team_16",
       "seed": 16,
-      "player_1_name": "Kiyoko",
+      "player_1_name": "succheol",
       "player_2_name": "",
-      "display_name": "Kiyoko & TBD",
+      "display_name": "succheol & TBD",
       "short_name": "Team 16"
     }
   ],
@@ -179,7 +173,7 @@
         {
           "title": "Song #1",
           "jacket_url": "",
-          "score_a": null,
+          "score_a": "100.10",
           "score_b": null
         },
         {
@@ -195,7 +189,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409441Z"
+      "updated_at": "2026-12-22T13:20:02.074648Z"
     },
     {
       "id": "qf_1",
@@ -235,7 +229,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409465Z"
+      "updated_at": "2026-12-22T13:19:53.369603Z"
     },
     {
       "id": "sf_1",
@@ -275,7 +269,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409469Z"
+      "updated_at": "2026-12-22T13:19:53.369607Z"
     },
     {
       "id": "final",
@@ -315,7 +309,47 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409473Z"
+      "updated_at": "2026-12-22T13:19:53.369611Z"
+    },
+    {
+      "id": "third",
+      "round": "third",
+      "order": 1,
+      "label": "3RD PLACE",
+      "participant_a_id": null,
+      "participant_b_id": null,
+      "score_a": null,
+      "score_b": null,
+      "owner_a_team_id": null,
+      "owner_b_team_id": null,
+      "stale_a": false,
+      "stale_b": false,
+      "stale_notice_a": null,
+      "stale_notice_b": null,
+      "status": "pending",
+      "winner_team_id": null,
+      "winner_player_id": null,
+      "songs": [
+        {
+          "title": "Song #1",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #2",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        },
+        {
+          "title": "Song #3",
+          "jacket_url": "",
+          "score_a": null,
+          "score_b": null
+        }
+      ],
+      "updated_at": "2026-12-22T13:19:53.369614Z"
     },
     {
       "id": "r16_2",
@@ -355,7 +389,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409477Z"
+      "updated_at": "2026-12-22T13:19:53.369618Z"
     },
     {
       "id": "qf_2",
@@ -395,7 +429,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409481Z"
+      "updated_at": "2026-12-22T13:19:53.369621Z"
     },
     {
       "id": "sf_2",
@@ -435,7 +469,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409485Z"
+      "updated_at": "2026-12-22T13:19:53.369624Z"
     },
     {
       "id": "r16_3",
@@ -475,7 +509,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409493Z"
+      "updated_at": "2026-12-22T13:19:53.369627Z"
     },
     {
       "id": "qf_3",
@@ -515,7 +549,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409497Z"
+      "updated_at": "2026-12-22T13:19:53.369630Z"
     },
     {
       "id": "r16_4",
@@ -555,7 +589,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409503Z"
+      "updated_at": "2026-12-22T13:19:53.369633Z"
     },
     {
       "id": "qf_4",
@@ -595,7 +629,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409506Z"
+      "updated_at": "2026-12-22T13:19:53.369636Z"
     },
     {
       "id": "r16_5",
@@ -635,7 +669,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409509Z"
+      "updated_at": "2026-12-22T13:19:53.369640Z"
     },
     {
       "id": "r16_6",
@@ -675,7 +709,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409511Z"
+      "updated_at": "2026-12-22T13:19:53.369642Z"
     },
     {
       "id": "r16_7",
@@ -715,7 +749,7 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409513Z"
+      "updated_at": "2026-12-22T13:19:53.369645Z"
     },
     {
       "id": "r16_8",
@@ -755,73 +789,1033 @@
           "score_b": null
         }
       ],
-      "updated_at": "2026-12-17T06:41:26.409516Z"
+      "updated_at": "2026-12-22T13:19:53.369648Z"
     }
   ],
   "songs": [
     {
-      "title": "SILENT BLUE",
-      "artist": "Artist Name",
-      "type": "STD",
-      "level": "14",
-      "sid": "1",
-      "raw": "SILENT BLUE - Artist Name - STD - 14 - 1"
-    },
-    {
-      "title": "Re:Unknown X",
-      "artist": "Artist Name",
-      "type": "STD",
-      "level": "15",
-      "sid": "2",
-      "raw": "Re:Unknown X - Artist Name - STD - 15 - 2"
-    },
-    {
-      "title": "Regulus",
-      "artist": "Artist Name",
-      "type": "STD",
-      "level": "13",
-      "sid": "3",
-      "raw": "Regulus - Artist Name - STD - 13 - 3"
-    },
-    {
-      "title": "ULTRA SYNERGY MATRIX",
-      "artist": "Artist Name",
+      "sid": "r16A1",
+      "title": "のだ",
+      "artist": "大漠波新",
       "type": "DX",
-      "level": "16",
-      "sid": "4",
-      "raw": "ULTRA SYNERGY MATRIX - Artist Name - DX - 16 - 4"
+      "level": "MASTER",
+      "raw": "のだ - 大漠波新 - DX - MASTER - r16A1"
     },
     {
+      "sid": "r16A2",
+      "title": "トリアージ",
+      "artist": "niki feat.noire",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "トリアージ - niki feat.noire - DX - MASTER - r16A2"
+    },
+    {
+      "sid": "r16A3",
+      "title": "オーバーライド",
+      "artist": "吉田夜世",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "オーバーライド - 吉田夜世 - DX - MASTER - r16A3"
+    },
+    {
+      "sid": "r16A4",
+      "title": "Brain Power",
+      "artist": "ノマ",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "Brain Power - ノマ - STD - MASTER - r16A4"
+    },
+    {
+      "sid": "r16A5",
+      "title": "ツクヨミステップ",
+      "artist": "ユリイ・カノン feat.nameless",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ツクヨミステップ - ユリイ・カノン feat.nameless - DX - MASTER - r16A5"
+    },
+    {
+      "sid": "r16A6",
+      "title": "Oshama Scramble!",
+      "artist": "t+pazolite",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Oshama Scramble! - t+pazolite - DX - MASTER - r16A6"
+    },
+    {
+      "sid": "r16A7",
+      "title": "モンダイナイトリッパー！",
+      "artist": "名取さな",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "モンダイナイトリッパー！ - 名取さな - DX - MASTER - r16A7"
+    },
+    {
+      "sid": "r16A8",
+      "title": "Baddest",
+      "artist": "樋口楓",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Baddest - 樋口楓 - DX - MASTER - r16A8"
+    },
+    {
+      "sid": "r16B1",
+      "title": "RED",
+      "artist": "三枝明那",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "RED - 三枝明那 - DX - MASTER - r16B1"
+    },
+    {
+      "sid": "r16B2",
+      "title": "ロキ",
+      "artist": "みきとP",
+      "type": "STD",
+      "level": "Re:MASTER",
+      "raw": "ロキ - みきとP - STD - Re:MASTER - r16B2"
+    },
+    {
+      "sid": "r16B3",
+      "title": "ヴァンパイア",
+      "artist": "DECO*27",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "ヴァンパイア - DECO*27 - DX - Re:MASTER - r16B3"
+    },
+    {
+      "sid": "r16B4",
+      "title": "+♂",
+      "artist": "ギガ/れをる　ダンス　アルスマグナ",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "+♂ - ギガ/れをる　ダンス　アルスマグナ - STD - MASTER - r16B4"
+    },
+    {
+      "sid": "r16B5",
+      "title": "パラドクスイヴ",
+      "artist": "Teary Planet",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "パラドクスイヴ - Teary Planet - DX - MASTER - r16B5"
+    },
+    {
+      "sid": "r16B6",
+      "title": "ナンセンス文学",
+      "artist": "Eve",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "ナンセンス文学 - Eve - STD - MASTER - r16B6"
+    },
+    {
+      "sid": "r16B7",
+      "title": "テトリス",
+      "artist": "柊マグネタイト",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "テトリス - 柊マグネタイト - DX - Re:MASTER - r16B7"
+    },
+    {
+      "sid": "r16B8",
       "title": "迷える音色は恋の唄",
-      "artist": "Artist Name",
-      "type": "STD",
-      "level": "12",
-      "sid": "5",
-      "raw": "迷える音色は恋の唄 - Artist Name - STD - 12 - 5"
-    },
-    {
-      "title": "Irresistible",
-      "artist": "Artist Name",
+      "artist": "からとP⍺ոchii少年 feat.はるの",
       "type": "DX",
-      "level": "14",
-      "sid": "6",
-      "raw": "Irresistible - Artist Name - DX - 14 - 6"
+      "level": "MASTER",
+      "raw": "迷える音色は恋の唄 - からとP⍺ոchii少年 feat.はるの - DX - MASTER - r16B8"
     },
     {
-      "title": "MORNINGLOOM",
-      "artist": "Artist Name",
+      "sid": "r16C1",
+      "title": "Magical Flavor",
+      "artist": "DECO*27 feat.Tia",
       "type": "STD",
-      "level": "15",
-      "sid": "7",
-      "raw": "MORNINGLOOM - Artist Name - STD - 15 - 7"
+      "level": "MASTER",
+      "raw": "Magical Flavor - DECO*27 feat.Tia - STD - MASTER - r16C1"
     },
     {
+      "sid": "r16C2",
+      "title": "Shining Ray ～僕らの絆～",
+      "artist": "伊藤和馬(Arte Refact) feat.konoco",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Shining Ray ～僕らの絆～ - 伊藤和馬(Arte Refact) feat.konoco - DX - MASTER - r16C2"
+    },
+    {
+      "sid": "r16C3",
+      "title": "パーフェクション",
+      "artist": "柊マグネタイト",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "パーフェクション - 柊マグネタイト - DX - MASTER - r16C3"
+    },
+    {
+      "sid": "r16C4",
+      "title": "39",
+      "artist": "sasakure.UK x DECO*27",
+      "type": "STD",
+      "level": "Re:MASTER",
+      "raw": "39 - sasakure.UK x DECO*27 - STD - Re:MASTER - r16C4"
+    },
+    {
+      "sid": "r16C5",
+      "title": "INTERNET OVERDOSE",
+      "artist": "Aiobahn feat. KOTOKO",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "INTERNET OVERDOSE - Aiobahn feat. KOTOKO - DX - MASTER - r16C5"
+    },
+    {
+      "sid": "r16C6",
+      "title": "命テステス",
+      "artist": "ぱりぱりさらうどん",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "命テステス - ぱりぱりさらうどん - DX - MASTER - r16C6"
+    },
+    {
+      "sid": "r16C7",
+      "title": "ヒアソビ",
+      "artist": "かめりあ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ヒアソビ - かめりあ - DX - MASTER - r16C7"
+    },
+    {
+      "sid": "r16C8",
+      "title": "enchanted love",
+      "artist": "linear ring",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "enchanted love - linear ring - DX - MASTER - r16C8"
+    },
+    {
+      "sid": "r16D1",
+      "title": "PERSONA feat. PANXI",
+      "artist": "rejection",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "PERSONA feat. PANXI - rejection - DX - MASTER - r16D1"
+    },
+    {
+      "sid": "r16D2",
+      "title": "大輪の魂 (feat. AO, 司芭扶)",
+      "artist": "魂音泉",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "大輪の魂 (feat. AO, 司芭扶) - 魂音泉 - DX - MASTER - r16D2"
+    },
+    {
+      "sid": "r16D3",
+      "title": "インドア系ならトラックメイカー",
+      "artist": "Yunomi & nicamoq",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "インドア系ならトラックメイカー - Yunomi & nicamoq - DX - MASTER - r16D3"
+    },
+    {
+      "sid": "r16D4",
+      "title": "物凄いヴァイブスで魔理沙が物凄いラップ",
+      "artist": "魂音泉",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "物凄いヴァイブスで魔理沙が物凄いラップ - 魂音泉 - DX - MASTER - r16D4"
+    },
+    {
+      "sid": "r16D5",
+      "title": "The Cursed Doll",
+      "artist": "清風明月（Drop×葉月ゆら）",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "The Cursed Doll - 清風明月（Drop×葉月ゆら） - DX - MASTER - r16D5"
+    },
+    {
+      "sid": "r16D6",
+      "title": "プラネタリウム・レヴュー",
+      "artist": "千寿 暦(CV.鳥部万里子)、ラモーナ・ウォルフ(CV.田中美海)、王 雪(CV.花井美春)、リリヤ・クルトベイ(CV.安齋由香里)、与那国緋花里(CV.下地紫野)",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "プラネタリウム・レヴュー - 千寿 暦(CV.鳥部万里子)、ラモーナ・ウォルフ(CV.田中美海)、王 雪(CV.花井美春)、リリヤ・クルトベイ(CV.安齋由香里)、与那国緋花里(CV.下地紫野) - DX - Re:MASTER - r16D6"
+    },
+    {
+      "sid": "r16D7",
+      "title": "宵の鳥",
+      "artist": "n.k feat.影縫英",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "宵の鳥 - n.k feat.影縫英 - DX - MASTER - r16D7"
+    },
+    {
+      "sid": "r16D8",
+      "title": "Beautiful Future",
+      "artist": "PSYQUI",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Beautiful Future - PSYQUI - DX - MASTER - r16D8"
+    },
+    {
+      "sid": "r16E1",
+      "title": "Help me, ERINNNNNN!!",
+      "artist": "ビートまりお",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Help me, ERINNNNNN!! - ビートまりお - DX - MASTER - r16E1"
+    },
+    {
+      "sid": "r16E2",
+      "title": "Idoratrize World",
+      "artist": "A-One",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Idoratrize World - A-One - DX - MASTER - r16E2"
+    },
+    {
+      "sid": "r16E3",
+      "title": "ウミユリ海底譚",
+      "artist": "n-buna",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "ウミユリ海底譚 - n-buna - STD - MASTER - r16E3"
+    },
+    {
+      "sid": "r16E4",
+      "title": "ヒトガタ",
+      "artist": "HIMEHINA",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ヒトガタ - HIMEHINA - DX - MASTER - r16E4"
+    },
+    {
+      "sid": "r16E5",
+      "title": "患部で止まってすぐ溶ける～狂気の優曇華院",
+      "artist": "ARM＋夕野ヨシミ(IOSYS)feat. miko",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "患部で止まってすぐ溶ける～狂気の優曇華院 - ARM＋夕野ヨシミ(IOSYS)feat. miko - DX - MASTER - r16E5"
+    },
+    {
+      "sid": "r16E6",
+      "title": "エスオーエス",
+      "artist": "カロンズベカラズ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "エスオーエス - カロンズベカラズ - DX - MASTER - r16E6"
+    },
+    {
+      "sid": "r16E7",
+      "title": "新人類",
+      "artist": "まらしぃ×じん×堀江晶太(kemu) feat.鏡音リン",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "新人類 - まらしぃ×じん×堀江晶太(kemu) feat.鏡音リン - DX - MASTER - r16E7"
+    },
+    {
+      "sid": "r16E8",
+      "title": "ずんだパーリナイ",
+      "artist": "なみぐる feat.ずんだもん",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ずんだパーリナイ - なみぐる feat.ずんだもん - DX - MASTER - r16E8"
+    },
+    {
+      "sid": "r16F1",
+      "title": "ラビットホール",
+      "artist": "DECO*27",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "ラビットホール - DECO*27 - DX - Re:MASTER - r16F1"
+    },
+    {
+      "sid": "r16F2",
       "title": "フォニイ",
-      "artist": "Artist Name",
+      "artist": "ツミキ　feat.音楽的同位体　可不（KAFU）",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "フォニイ - ツミキ　feat.音楽的同位体　可不（KAFU） - DX - Re:MASTER - r16F2"
+    },
+    {
+      "sid": "r16F3",
+      "title": "真空都市",
+      "artist": "ナナツカゼ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "真空都市 - ナナツカゼ - DX - MASTER - r16F3"
+    },
+    {
+      "sid": "r16F4",
+      "title": "ヒバリ",
+      "artist": "HIMEHINA",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ヒバリ - HIMEHINA - DX - MASTER - r16F4"
+    },
+    {
+      "sid": "r16F5",
+      "title": "魔法少女とチョコレゐト",
+      "artist": "ピノキオピー",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "魔法少女とチョコレゐト - ピノキオピー - DX - MASTER - r16F5"
+    },
+    {
+      "sid": "r16F6",
+      "title": "ホラフキパペット",
+      "artist": "七次元生徒会！",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ホラフキパペット - 七次元生徒会！ - DX - MASTER - r16F6"
+    },
+    {
+      "sid": "r16F7",
+      "title": "Sweet Requiem",
+      "artist": "REDALiCE & aran",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Sweet Requiem - REDALiCE & aran - DX - MASTER - r16F7"
+    },
+    {
+      "sid": "r16F8",
+      "title": "アトロポスと最果の探究者",
+      "artist": "しーけー",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "アトロポスと最果の探究者 - しーけー - DX - MASTER - r16F8"
+    },
+    {
+      "sid": "r16G1",
+      "title": "三妖精SAY YA!!!",
+      "artist": "森羅万象",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "三妖精SAY YA!!! - 森羅万象 - DX - MASTER - r16G1"
+    },
+    {
+      "sid": "r16G2",
+      "title": "WakeUP MakeUP FEVER!",
+      "artist": "曲：アオワイファイ／歌：オンゲキシューターズ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "WakeUP MakeUP FEVER! - 曲：アオワイファイ／歌：オンゲキシューターズ - DX - MASTER - r16G2"
+    },
+    {
+      "sid": "r16G3",
+      "title": "モニタリング",
+      "artist": "DECO*27",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "モニタリング - DECO*27 - DX - Re:MASTER - r16G3"
+    },
+    {
+      "sid": "r16G4",
+      "title": "Blew Moon",
+      "artist": "t+pazolite",
       "type": "STD",
-      "level": "13",
-      "sid": "8",
-      "raw": "フォニイ - Artist Name - STD - 13 - 8"
+      "level": "Re:MASTER",
+      "raw": "Blew Moon - t+pazolite - STD - Re:MASTER - r16G4"
+    },
+    {
+      "sid": "r16G5",
+      "title": "ミクマリ",
+      "artist": "テヅカ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ミクマリ - テヅカ - DX - MASTER - r16G5"
+    },
+    {
+      "sid": "r16G6",
+      "title": "M@GICAL☆CURE! LOVE ♥ SHOT!",
+      "artist": "SAWTOWNE",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "M@GICAL☆CURE! LOVE ♥ SHOT! - SAWTOWNE - DX - MASTER - r16G6"
+    },
+    {
+      "sid": "r16G7",
+      "title": "OTOGEMA",
+      "artist": "ビートまりお",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "OTOGEMA - ビートまりお - DX - MASTER - r16G7"
+    },
+    {
+      "sid": "r16G8",
+      "title": "New York Back Raise",
+      "artist": "saaa + kei_iwata + stuv + わかどり",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "New York Back Raise - saaa + kei_iwata + stuv + わかどり - DX - MASTER - r16G8"
+    },
+    {
+      "sid": "r16H1",
+      "title": "神っぽいな",
+      "artist": "ピノキオピー",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "神っぽいな - ピノキオピー - DX - Re:MASTER - r16H1"
+    },
+    {
+      "sid": "r16H2",
+      "title": "ナイト・オブ・ナイツ",
+      "artist": "ビートまりお(COOL＆CREATE)",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "ナイト・オブ・ナイツ - ビートまりお(COOL＆CREATE) - STD - MASTER - r16H2"
+    },
+    {
+      "sid": "r16H3",
+      "title": "猫祭り",
+      "artist": "箱部 なる(CV:M・A・O)",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "猫祭り - 箱部 なる(CV:M・A・O) - STD - MASTER - r16H3"
+    },
+    {
+      "sid": "r16H4",
+      "title": "NOIZY BOUNCE",
+      "artist": "八王子P feat. ななひら・まめこ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "NOIZY BOUNCE - 八王子P feat. ななひら・まめこ - DX - MASTER - r16H4"
+    },
+    {
+      "sid": "r16H5",
+      "title": "Define",
+      "artist": "Zekk",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Define - Zekk - DX - MASTER - r16H5"
+    },
+    {
+      "sid": "r16H6",
+      "title": "トンデモワンダーズ",
+      "artist": "sasakure.UK",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "トンデモワンダーズ - sasakure.UK - DX - MASTER - r16H6"
+    },
+    {
+      "sid": "r16H7",
+      "title": "バベル",
+      "artist": "いよわ feat.重音テト",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "バベル - いよわ feat.重音テト - DX - MASTER - r16H7"
+    },
+    {
+      "sid": "r16H8",
+      "title": "なんかノイズにきこえる",
+      "artist": "HaNaMiNa feat.Hana",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "なんかノイズにきこえる - HaNaMiNa feat.Hana - DX - MASTER - r16H8"
+    },
+    {
+      "sid": "qfA1",
+      "title": "INTERNET YAMERO",
+      "artist": "Aiobahn feat. KOTOKO",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "INTERNET YAMERO - Aiobahn feat. KOTOKO - DX - Re:MASTER - qfA1"
+    },
+    {
+      "sid": "qfA2",
+      "title": "BlackFlagBreaker!!",
+      "artist": "社築 × sasakure.UK",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "BlackFlagBreaker!! - 社築 × sasakure.UK - DX - MASTER - qfA2"
+    },
+    {
+      "sid": "qfA3",
+      "title": "マツヨイナイトバグ",
+      "artist": "COOL&CREATE feat.ビートまりおとまろん「東方ダンマクカグラ」",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "マツヨイナイトバグ - COOL&CREATE feat.ビートまりおとまろん「東方ダンマクカグラ」 - DX - MASTER - qfA3"
+    },
+    {
+      "sid": "qfA4",
+      "title": "夜明けまであと３秒",
+      "artist": "BNSI（Taku Inoue）「シンクロニカ」より",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "夜明けまであと３秒 - BNSI（Taku Inoue）「シンクロニカ」より - STD - MASTER - qfA4"
+    },
+    {
+      "sid": "qfA5",
+      "title": "BLUE ZONE",
+      "artist": "Tatsh x NAOKI",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "BLUE ZONE - Tatsh x NAOKI - DX - MASTER - qfA5"
+    },
+    {
+      "sid": "qfA6",
+      "title": "美夜月鏡",
+      "artist": "かゆき",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "美夜月鏡 - かゆき - DX - MASTER - qfA6"
+    },
+    {
+      "sid": "qfA7",
+      "title": "Desperado Waltz",
+      "artist": "ぺのれり",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Desperado Waltz - ぺのれり - DX - MASTER - qfA7"
+    },
+    {
+      "sid": "qfA8",
+      "title": "ULTRA SYNERGY MATRIX",
+      "artist": "Tanchiky",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ULTRA SYNERGY MATRIX - Tanchiky - DX - MASTER - qfA8"
+    },
+    {
+      "sid": "qfB1",
+      "title": "星界ちゃんと可不ちゃんのおつかい合騒曲",
+      "artist": "南ノ南",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "星界ちゃんと可不ちゃんのおつかい合騒曲 - 南ノ南 - DX - MASTER - qfB1"
+    },
+    {
+      "sid": "qfB2",
+      "title": "folern",
+      "artist": "ぬゆり",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "folern - ぬゆり - DX - MASTER - qfB2"
+    },
+    {
+      "sid": "qfB3",
+      "title": "玩具狂奏曲 -終焉-",
+      "artist": "きくお",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "玩具狂奏曲 -終焉- - きくお - DX - MASTER - qfB3"
+    },
+    {
+      "sid": "qfB4",
+      "title": "Vallista",
+      "artist": "削除",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Vallista - 削除 - DX - MASTER - qfB4"
+    },
+    {
+      "sid": "qfB5",
+      "title": "Now or Never",
+      "artist": "MintJam",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "Now or Never - MintJam - DX - Re:MASTER - qfB5"
+    },
+    {
+      "sid": "qfB6",
+      "title": "幻想のサテライト",
+      "artist": "豚乙女",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "幻想のサテライト - 豚乙女 - STD - MASTER - qfB6"
+    },
+    {
+      "sid": "qfB7",
+      "title": "Chronomia",
+      "artist": "Lime",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Chronomia - Lime - DX - MASTER - qfB7"
+    },
+    {
+      "sid": "qfB8",
+      "title": "パラマウント☆ショータイム！！",
+      "artist": "翡乃イスカ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "パラマウント☆ショータイム！！ - 翡乃イスカ - DX - MASTER - qfB8"
+    },
+    {
+      "sid": "qfC1",
+      "title": "HUMANBORG",
+      "artist": "SARUKANI",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "HUMANBORG - SARUKANI - DX - MASTER - qfC1"
+    },
+    {
+      "sid": "qfC2",
+      "title": "モエチャッカファイア",
+      "artist": "弌誠「ゲーム『ゼンレスゾーンゼロ』エレン・ジョー 同人イメージソング」",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "モエチャッカファイア - 弌誠「ゲーム『ゼンレスゾーンゼロ』エレン・ジョー 同人イメージソング」 - DX - MASTER - qfC2"
+    },
+    {
+      "sid": "qfC3",
+      "title": "CHAOS",
+      "artist": "Æsir",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "CHAOS - Æsir - DX - MASTER - qfC3"
+    },
+    {
+      "sid": "qfC4",
+      "title": "Ai C",
+      "artist": "Feryquitous",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Ai C - Feryquitous - DX - MASTER - qfC4"
+    },
+    {
+      "sid": "qfC5",
+      "title": "Good bye, Merry-Go-Round.",
+      "artist": "Yooh",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Good bye, Merry-Go-Round. - Yooh - DX - MASTER - qfC5"
+    },
+    {
+      "sid": "qfC6",
+      "title": "Unwelcome School",
+      "artist": "Mitsukiyo「ブルーアーカイブ -Blue Archive-」",
+      "type": "DX",
+      "level": "Re:MASTER",
+      "raw": "Unwelcome School - Mitsukiyo「ブルーアーカイブ -Blue Archive-」 - DX - Re:MASTER - qfC6"
+    },
+    {
+      "sid": "qfC7",
+      "title": "Maboroshi",
+      "artist": "かめりあ(EDP)",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Maboroshi - かめりあ(EDP) - DX - MASTER - qfC7"
+    },
+    {
+      "sid": "qfC8",
+      "title": "Starry Colors",
+      "artist": "BlackY feat. Risa Yuzuki",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Starry Colors - BlackY feat. Risa Yuzuki - DX - MASTER - qfC8"
+    },
+    {
+      "sid": "qfD1",
+      "title": "Imperishable Night 2006 (2016 Refine)",
+      "artist": "ゆうゆ / 篠螺悠那",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "Imperishable Night 2006 (2016 Refine) - ゆうゆ / 篠螺悠那 - STD - MASTER - qfD1"
+    },
+    {
+      "sid": "qfD2",
+      "title": "NightTheater",
+      "artist": "わかどり",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "NightTheater - わかどり - DX - MASTER - qfD2"
+    },
+    {
+      "sid": "qfD3",
+      "title": "初音天地開闢神話",
+      "artist": "cosMo＠暴走P",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "初音天地開闢神話 - cosMo＠暴走P - DX - MASTER - qfD3"
+    },
+    {
+      "sid": "qfD4",
+      "title": "JIGOKU STATION CENTRAL GATE",
+      "artist": "鬱P feat.000",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "JIGOKU STATION CENTRAL GATE - 鬱P feat.000 - DX - MASTER - qfD4"
+    },
+    {
+      "sid": "qfD5",
+      "title": "NAGAREBOSHI☆ROCKET",
+      "artist": "梅干茶漬け",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "NAGAREBOSHI☆ROCKET - 梅干茶漬け - DX - MASTER - qfD5"
+    },
+    {
+      "sid": "qfD6",
+      "title": "R'N'R Monsta",
+      "artist": "Lite Show Magic",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "R'N'R Monsta - Lite Show Magic - DX - MASTER - qfD6"
+    },
+    {
+      "sid": "qfD7",
+      "title": "殿ッ！？ご乱心！？",
+      "artist": "Shu feat. 天羽しろっぷ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "殿ッ！？ご乱心！？ - Shu feat. 天羽しろっぷ - DX - MASTER - qfD7"
+    },
+    {
+      "sid": "qfD8",
+      "title": "Mutation",
+      "artist": "Laur",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Mutation - Laur - DX - MASTER - qfD8"
+    },
+    {
+      "sid": "sfA1",
+      "title": "電光石火",
+      "artist": "HiTECH NINJA",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "電光石火 - HiTECH NINJA - DX - MASTER - sfA1"
+    },
+    {
+      "sid": "sfA2",
+      "title": "Xevel",
+      "artist": "Tatsh",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "Xevel - Tatsh - STD - MASTER - sfA2"
+    },
+    {
+      "sid": "sfA3",
+      "title": "Zitronectar",
+      "artist": "Reku Mochizuki",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Zitronectar - Reku Mochizuki - DX - MASTER - sfA3"
+    },
+    {
+      "sid": "sfA4",
+      "title": "PUPA",
+      "artist": "モリモリあつし",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "PUPA - モリモリあつし - DX - MASTER - sfA4"
+    },
+    {
+      "sid": "sfA5",
+      "title": "Abstruse Dilemma",
+      "artist": "Ashrount vs. 打打だいず",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Abstruse Dilemma - Ashrount vs. 打打だいず - DX - MASTER - sfA5"
+    },
+    {
+      "sid": "sfA6",
+      "title": "BATTLE NO.1",
+      "artist": "TANO*C Sound Team",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "BATTLE NO.1 - TANO*C Sound Team - DX - MASTER - sfA6"
+    },
+    {
+      "sid": "sfA7",
+      "title": "Get U ♭ack",
+      "artist": "Ryo Fukuda",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Get U ♭ack - Ryo Fukuda - DX - MASTER - sfA7"
+    },
+    {
+      "sid": "sfA8",
+      "title": "BLACK SWAN",
+      "artist": "ぺのれり",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "BLACK SWAN - ぺのれり - DX - MASTER - sfA8"
+    },
+    {
+      "sid": "sfB1",
+      "title": "Destined Marionette",
+      "artist": "ビートまりお",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Destined Marionette - ビートまりお - DX - MASTER - sfB1"
+    },
+    {
+      "sid": "sfB2",
+      "title": "Xenovcipher",
+      "artist": "Juggernaut.",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Xenovcipher - Juggernaut. - DX - MASTER - sfB2"
+    },
+    {
+      "sid": "sfB3",
+      "title": "Rising on the horizon",
+      "artist": "TAG",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Rising on the horizon - TAG - DX - MASTER - sfB3"
+    },
+    {
+      "sid": "sfB4",
+      "title": "YURUSHITE",
+      "artist": "t+pazolite",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "YURUSHITE - t+pazolite - DX - MASTER - sfB4"
+    },
+    {
+      "sid": "sfB5",
+      "title": "MarbleBlue.",
+      "artist": "MisoilePunch♪",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "MarbleBlue. - MisoilePunch♪ - DX - MASTER - sfB5"
+    },
+    {
+      "sid": "sfB6",
+      "title": "Raven Emperor",
+      "artist": "Kobaryo",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Raven Emperor - Kobaryo - DX - MASTER - sfB6"
+    },
+    {
+      "sid": "sfB7",
+      "title": "Cryptarithm",
+      "artist": "削除",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Cryptarithm - 削除 - DX - MASTER - sfB7"
+    },
+    {
+      "sid": "sfB8",
+      "title": "雷切-RAIKIRI-",
+      "artist": "kanone",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "雷切-RAIKIRI- - kanone - STD - MASTER - sfB8"
+    },
+    {
+      "sid": "final1",
+      "title": "VIIIbit Explorer",
+      "artist": "Lime",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "VIIIbit Explorer - Lime - DX - MASTER - final1"
+    },
+    {
+      "sid": "final2",
+      "title": "LAMIA",
+      "artist": "BlackY",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "LAMIA - BlackY - DX - MASTER - final2"
+    },
+    {
+      "sid": "final3",
+      "title": "AMAZING MIGHTYYYY!!!!",
+      "artist": "WAiKURO",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "AMAZING MIGHTYYYY!!!! - WAiKURO - STD - MASTER - final3"
+    },
+    {
+      "sid": "final4",
+      "title": "SILENT BLUE",
+      "artist": "かねこちはる",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "SILENT BLUE - かねこちはる - STD - MASTER - final4"
+    },
+    {
+      "sid": "final5",
+      "title": "Heavenly Blast",
+      "artist": "xi",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Heavenly Blast - xi - DX - MASTER - final5"
+    },
+    {
+      "sid": "final6",
+      "title": "ℝ∈Χ LUNATiCA",
+      "artist": "Kai",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ℝ∈Χ LUNATiCA - Kai - DX - MASTER - final6"
+    },
+    {
+      "sid": "final7",
+      "title": "躯樹の墓守",
+      "artist": "隣の庭は青い(庭師+Aoi)",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "躯樹の墓守 - 隣の庭は青い(庭師+Aoi) - DX - MASTER - final7"
+    },
+    {
+      "sid": "final8",
+      "title": "the EmpErroR",
+      "artist": "sasakure.UK",
+      "type": "STD",
+      "level": "Re:MASTER",
+      "raw": "the EmpErroR - sasakure.UK - STD - Re:MASTER - final8"
+    },
+    {
+      "sid": "third1",
+      "title": "RondeauX of RagnaroQ",
+      "artist": "Morrigan feat.Lily and 結城碧",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "RondeauX of RagnaroQ - Morrigan feat.Lily and 結城碧 - DX - MASTER - third1"
+    },
+    {
+      "sid": "third2",
+      "title": "ouroboros -twin stroke of the end-",
+      "artist": "Cranky VS MASAKI",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ouroboros -twin stroke of the end- - Cranky VS MASAKI - DX - MASTER - third2"
+    },
+    {
+      "sid": "third3",
+      "title": "CITRUS MONSTER",
+      "artist": "D-Cee",
+      "type": "STD",
+      "level": "MASTER",
+      "raw": "CITRUS MONSTER - D-Cee - STD - MASTER - third3"
+    },
+    {
+      "sid": "third4",
+      "title": "Titania",
+      "artist": "xi",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Titania - xi - DX - MASTER - third4"
+    },
+    {
+      "sid": "third5",
+      "title": "Λzure Vixen",
+      "artist": "かめりあ",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "Λzure Vixen - かめりあ - DX - MASTER - third5"
+    },
+    {
+      "sid": "third6",
+      "title": "ViRTUS",
+      "artist": "Hiro",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "ViRTUS - Hiro - DX - MASTER - third6"
+    },
+    {
+      "sid": "third7",
+      "title": "GIGANTØMAKHIA",
+      "artist": "BlackYooh vs. siromaru",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "GIGANTØMAKHIA - BlackYooh vs. siromaru - DX - MASTER - third7"
+    },
+    {
+      "sid": "third8",
+      "title": "TEmPTaTiON",
+      "artist": "かねこちはる",
+      "type": "DX",
+      "level": "MASTER",
+      "raw": "TEmPTaTiON - かねこちはる - DX - MASTER - third8"
     }
   ]
 }

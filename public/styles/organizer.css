@@ -162,12 +162,6 @@ html, body {
   color: #7df7b4;
 }
 
-.pill.manual {
-  background: rgba(59, 130, 246, 0.16);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #93c5fd;
-}
-
 .pill.error {
   background: var(--danger-soft);
   border-color: rgba(239, 68, 68, 0.45);
@@ -227,15 +221,6 @@ html, body {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
-}
-
-.mode-switch {
-  display: inline-flex;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 3px;
-  gap: 3px;
 }
 
 .mode-btn {
@@ -494,10 +479,6 @@ col.col-h { width: 11%; }
 .cell-yellow {
   background: var(--sheet-yellow);
   position: relative;
-}
-
-.cell-yellow.is-readonly {
-  cursor: not-allowed;
 }
 
 .cell-yellow.has-error {
